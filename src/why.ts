@@ -42,7 +42,7 @@ export function explainFailure(input: { methods: string[]; process: ProcessSeen 
   if (seen.exit && !seen.exit.clientClosed) {
     // 1, 127 and 9009 are what a shell reports for a program it cannot find, so a mistyped program name looks like this too.
     const missing = [1, 127, 9009].includes(seen.exit.code) ? " A program name that does not exist ends with this code too, so check the spelling." : "";
-    return `The server started and then exited by itself (exit code ${seen.exit.code}) before the handshake was answered. Run the command on its own to see why.${missing} An MCP server may write only protocol messages to standard output; send logs to standard error.`;
+    return `The server started and then exited by itself (exit code ${seen.exit.code}) before the handshake was answered. Run the command on its own to see why.${missing} It runs here in a throwaway home with only basic variables, so if it needs an API key or a setting, pass it with --env NAME. An MCP server may write only protocol messages to standard output; send logs to standard error.`;
   }
   if (input.methods.length === 0) {
     return "The client never reached the server: nothing was exchanged. Check that the server command works on its own, and whether the client asked for approval.";

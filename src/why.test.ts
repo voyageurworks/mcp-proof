@@ -31,6 +31,14 @@ describe("parseProcess: what the wrapper saw the server process do", () => {
 });
 
 describe("explainFailure", () => {
+  it("says an early exit can be a missing variable and how to pass one", () => {
+    const text = explainFailure({ methods: [], process: { exit: { code: 1, afterMs: 50, clientClosed: false } } });
+    expect(text).toContain("--env NAME");
+    expect(text).toMatch(/only basic variables/);
+  });
+  it("does not suggest variables when the command was never found", () => {
+    expect(explainFailure({ methods: [], process: { spawnError: "ENOENT" } })).not.toContain("--env");
+  });
   const none = {};
   it("says the command was not found, and what to check, for ENOENT", () => {
     const text = explainFailure({ methods: [], process: { spawnError: "ENOENT" } });

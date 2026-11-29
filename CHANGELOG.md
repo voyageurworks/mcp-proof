@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **An early exit now mentions missing variables.** mcp-proof starts a server in a throwaway home with only basic variables, so a server that needs an API key or setting exited with no clue why. The failure note now says to pass it with `--env NAME`.
+
 - **A server that writes banners or log lines to stdout is now flagged.** The wrapper counts the lines on the server's stdout that are not JSON-RPC messages and records only that count (never the text). `run` adds a note to the result, even when the handshake verified, because some clients treat such a line as a broken connection ("Unexpected token"). The note says logs belong on stderr.
 
 ## 0.1.6 (2026-11-11)
