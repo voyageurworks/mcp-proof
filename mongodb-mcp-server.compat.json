@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "tool": "mcp-proof",
+  "version": "0.1.6",
+  "generatedAt": "2026-12-03T08:58:24.725Z",
+  "system": {
+    "os": "linux",
+    "arch": "x64",
+    "release": "7.0.0-1020-azure",
+    "node": "v24.22.3"
+  },
+  "server": {
+    "command": "node",
+    "args": [
+      "node_modules/mongodb-mcp-server/dist/esm/index.js",
+      "--telemetry",
+      "disabled"
+    ],
+    "envNames": []
+  },
+  "results": [
+    {
+      "client": "claude-code",
+      "clientName": "Claude Code",
+      "standin": false,
+      "clientVersion": "2.1.335",
+      "label": "verified",
+      "commands": [
+        "claude mcp add proofsrv -- <wrapped server>",
+        "claude mcp list"
+      ],
+      "startedAt": "2026-12-03T08:58:22.618Z",
+      "durationMs": 1368,
+      "methods": [
+        "server/discover",
+        "subscriptions/listen",
+        "notifications/subscriptions/acknowledged",
+        "tools/list"
+      ],
+      "realHome": "unchanged",
+      "notes": []
+    },
+    {
+      "client": "standin",
+      "clientName": "mcp-proof stand-in client",
+      "standin": true,
+      "clientVersion": "built-in",
+      "label": "verified",
+      "commands": [
+        "(built-in client) initialize, notifications/initialized, tools/list"
+      ],
+      "startedAt": "2026-12-03T08:58:23.987Z",
+      "durationMs": 737,
+      "methods": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list"
+      ],
+      "realHome": "unknown",
+      "notes": []
+    }
+  ]
+}

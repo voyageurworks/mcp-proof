@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "tool": "mcp-proof",
+  "version": "0.1.6",
+  "generatedAt": "2026-12-03T08:58:33.776Z",
+  "system": {
+    "os": "linux",
+    "arch": "x64",
+    "release": "7.0.0-1020-azure",
+    "node": "v24.22.3"
+  },
+  "server": {
+    "command": "node",
+    "args": [
+      "node_modules/exa-mcp-server/dist/stdio.cjs"
+    ],
+    "envNames": []
+  },
+  "results": [
+    {
+      "client": "claude-code",
+      "clientName": "Claude Code",
+      "standin": false,
+      "clientVersion": "2.1.335",
+      "label": "verified",
+      "commands": [
+        "claude mcp add proofsrv -- <wrapped server>",
+        "claude mcp list"
+      ],
+      "startedAt": "2026-12-03T08:58:32.670Z",
+      "durationMs": 934,
+      "methods": [
+        "server/discover",
+        "initialize",
+        "notifications/initialized",
+        "tools/list"
+      ],
+      "realHome": "unchanged",
+      "notes": []
+    },
+    {
+      "client": "standin",
+      "clientName": "mcp-proof stand-in client",
+      "standin": true,
+      "clientVersion": "built-in",
+      "label": "verified",
+      "commands": [
+        "(built-in client) initialize, notifications/initialized, tools/list"
+      ],
+      "startedAt": "2026-12-03T08:58:33.605Z",
+      "durationMs": 171,
+      "methods": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list"
+      ],
+      "realHome": "unknown",
+      "notes": []
+    }
+  ]
+}
