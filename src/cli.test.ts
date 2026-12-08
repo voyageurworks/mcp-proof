@@ -31,6 +31,15 @@ describe("basic commands", () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { version: string };
     expect(c.text().out.trim()).toBe(pkg.version);
   });
+  it("prints usage for --help after a command, but not for a server's own --help", async () => {
+    for (const argv of [["run", "--help"], ["run", "--client", "standin", "-h"], ["table", "--help"]]) {
+      const c = capture();
+      expect(await main(argv, c.io, {})).toBe(0);
+      expect(c.text().out).toContain("Usage:");
+    }
+    const server = capture();
+    expect(await main(["run", "--client", "nope", "--", "x", "--help"], server.io, {})).toBe(2);
+  });
   it("rejects an unknown command", async () => {
     const c = capture();
     expect(await main(["frobnicate"], c.io, {})).toBe(2);

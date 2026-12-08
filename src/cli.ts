@@ -104,6 +104,9 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
   const [command, ...rest] = argv;
   if (command === undefined || command === "--help" || command === "-h" || command === "help") { io.out(USAGE); return command === undefined ? 2 : 0; }
   if (command === "--version" || command === "-v") { io.out(`${VERSION}\n`); return 0; }
+  // `run --help` and the like print the usage. Anything after `--` belongs to the server, and setup has its own help.
+  const own = rest.includes("--") ? rest.slice(0, rest.indexOf("--")) : rest;
+  if (command !== "setup" && command !== "wrap" && (own.includes("--help") || own.includes("-h"))) { io.out(USAGE); return 0; }
 
   if (command === "setup") {
     const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY) && !rest.includes("--help") && !rest.includes("--prompt");

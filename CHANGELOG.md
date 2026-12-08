@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`--help` works after a command.** `mcp-proof run --help` printed "Unknown option --help"; it now prints the usage. A `--help` after `--` still goes to your server.
+
 ## 0.1.7 (2026-12-08)
 
 Clearer reasons when a server will not start. Labels, `compat.json` (schema 1) and exit codes are unchanged.
