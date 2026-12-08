@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-08)
+
+Clearer reasons when a server will not start. Labels, `compat.json` (schema 1) and exit codes are unchanged.
 
 - **An early exit now mentions missing variables.** mcp-proof starts a server in a throwaway home with only basic variables, so a server that needs an API key or setting exited with no clue why. The failure note now says to pass it with `--env NAME`.
 
