@@ -132,5 +132,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" \
-            --paginate --jq '.jobs[] | {name: .name, conclusion: .conclusion}' > jobs.ndjson
+            --paginate --jq '.jobs[] | {name: .name, conclusion: .conclusion, runner_id: .runner_id, runner_name: .runner_name, steps: (.steps|length)}' > jobs.ndjson
           node scripts/macos-gate.mjs jobs.ndjson
