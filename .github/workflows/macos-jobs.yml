@@ -83,13 +83,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: node dist/main.js run --client claude-code --out real-proof -- node test/fixtures/echo-server.mjs && node dist/main.js validate real-proof/compat.json
 
-  # TEMPORARY proof job: cancelled by its own timeout so the macOS workflow can show it stays non-failure. Remove before merge.
-  tmp-cancel:
-    runs-on: ubuntu-latest
-    timeout-minutes: 1
-    steps:
-      - run: sleep 90
-
   macos-node24:
     name: macOS x64 (Node 24)
     if: ${{ inputs.full || startsWith(github.ref, 'refs/tags/v') }}

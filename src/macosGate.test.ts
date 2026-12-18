@@ -54,6 +54,7 @@ describe("macOS result gate: decide", () => {
     ]);
     expect(r.code).toBe(0);
     expect(r.level).toBe("warning");
+    expect(r.title).not.toMatch(/,/);
     expect(r.summary).toContain("macOS arm64 (Node 22)");
     expect(r.summary).toMatch(/never got a runner|no runner/i);
     expect(r.summary).not.toMatch(/macOS x64 \(Node 22\).*never got a runner/i);
