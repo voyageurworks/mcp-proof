@@ -1,7 +1,8 @@
 name: CI
 
 # Ubuntu and Windows, Node 22 and 24, plus the stand-in client, the Action and the real client on each. macOS is checked in its own
-# workflow (macos.yml): GitHub's free macOS runners are often not assigned, and a runner shortage must not turn this workflow red.
+# workflows (macos-jobs.yml runs the Mac checks; macos.yml is the badge and the required "macOS result" check): GitHub's
+# free macOS runners are often not assigned, and a runner shortage must not turn this workflow red.
 on:
   push:
     branches: [main]
