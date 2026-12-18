@@ -85,8 +85,8 @@ export function decide(allJobs, selfName = SELF) {
   if (noRunner.length > 0 || cancelledAfterStart.length > 0) {
     const names = [...noRunner, ...cancelledAfterStart].map((j) => j.name).join(", ");
     const title = noRunner.length > 0
-      ? "macOS passed, but some jobs never got a runner"
-      : "macOS passed, but some jobs were cancelled after they started";
+      ? "Some macOS jobs never got a runner"
+      : "Some macOS jobs were cancelled after they started";
     return {
       code: 0,
       level: "warning",
@@ -105,8 +105,9 @@ export function decide(allJobs, selfName = SELF) {
 export function report(result, summaryFile = process.env.GITHUB_STEP_SUMMARY) {
   if (result.level === "error") console.log(`::error title=${result.title}::${result.title}. See the job summary.`);
   else if (result.level === "warning") {
-    const gap = result.summary.split("\n").find((l) => l.startsWith("- Never got a runner:") || l.startsWith("- Cancelled after a runner was assigned:"));
-    console.log(`::warning title=${result.title}::${result.title}. ${gap ?? ""} See the job summary.`);
+    const gaps = result.summary.split("\n").filter((l) => l.startsWith("- Never got a runner:") || l.startsWith("- Cancelled after a runner was assigned:"));
+    // Workflow-command titles cannot contain commas: a comma starts the next parameter.
+    console.log(`::warning title=${result.title}::${result.title}. ${gaps.join(" ")} See the job summary.`);
   }
   else if (result.level === "notice") console.log(`::notice title=${result.title}::${result.title}.`);
   console.log(result.summary);
