@@ -1,0 +1,30 @@
+# TEMPORARY simulation. Remove before merge.
+# A real job failure with continue-on-error must still turn the run red when the gate job fails.
+name: tmp-sim-fail-continue-gate
+on:
+  push:
+    branches: ["cursor/macos-runner-gap-fe8d"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  boom:
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: exit 1
+  gate:
+    if: ${{ always() }}
+    needs: [boom]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conc=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" \
+            --jq '.jobs[] | select(.name=="boom") | .conclusion')
+          echo "boom conclusion from API: $conc"
+          test "$conc" = "failure"
+          exit 1
