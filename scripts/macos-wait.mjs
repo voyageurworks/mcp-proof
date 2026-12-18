@@ -46,7 +46,8 @@ async function main() {
   const repo = process.env.GITHUB_REPOSITORY;
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   const workflow = process.env.JOBS_WORKFLOW ?? "macos-jobs.yml";
-  const headSha = process.env.GITHUB_SHA;
+  // On pull_request, GITHUB_SHA is the merge commit, while the workflow run's head_sha is the PR head.
+  const headSha = process.env.HEAD_SHA || process.env.GITHUB_SHA;
   const event = process.env.GITHUB_EVENT_NAME;
   const out = process.env.JOBS_OUT ?? "jobs.ndjson";
   const waitMs = Number(process.env.WAIT_MS ?? 20_000);

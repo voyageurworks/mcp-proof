@@ -54,6 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JOBS_WORKFLOW: macos-jobs.yml
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           DISPATCH_IF_MISSING: ${{ github.event_name == 'workflow_dispatch' }}
           MACOS_FULL: ${{ inputs.full || false }}
         run: |
