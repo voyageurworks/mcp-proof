@@ -1,0 +1,104 @@
+name: macOS jobs
+
+# The real Mac checks. "macOS passed" means mcp-proof works on a real Mac: every job runs the stand-in client, runs the
+# Action from the packed tarball and starts the REAL Claude Code client against the test server.
+#
+# These jobs live apart from the "macOS" workflow on purpose. When GitHub never assigns a runner, the job is cancelled
+# with "not acquired by Runner of type hosted", and GitHub then concludes THAT workflow run as failure. continue-on-error
+# does not change that: it only lets a workflow pass when a job fails, and a job-level timeout cancels the job. The
+# "macOS" workflow waits for this one, writes the job summary and a warning, and stays non-failure when the only gap is
+# a missing runner. A job that ran and failed still fails "macOS result".
+#
+# Same triggers, labels and Node matrix as before. Explicit labels, never macos-latest. Re-run a cancelled run by hand,
+# later; never in a loop.
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Also run the checks on Node 24
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-jobs-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS ${{ matrix.arch }} (Node 22)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, arch: x64 }
+          - { os: macos-15, arch: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Which machine this is
+        run: uname -m && sw_vers
+      - run: npm install --global pnpm@10
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+      - name: The stand-in client verifies the test server
+        if: ${{ !cancelled() }}
+        run: node dist/main.js run --client standin --out proof -- node test/fixtures/echo-server.mjs && node dist/main.js validate proof/compat.json
+      - name: Pack the tarball
+        id: pack
+        if: ${{ !cancelled() }}
+        run: |
+          name=$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" | tail -n 1)
+          echo "tgz=$RUNNER_TEMP/$name" >> "$GITHUB_OUTPUT"
+      - name: Run the Action from the tarball
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        uses: ./
+        with:
+          server: node test/fixtures/echo-server.mjs
+          clients: standin
+          out: action-out
+          package: ${{ steps.pack.outputs.tgz }}
+      - name: The Action wrote a valid record
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        run: node dist/main.js validate action-out/compat.json
+      - name: Install the real client
+        if: ${{ !cancelled() }}
+        run: npm install --global @anthropic-ai/claude-code@2.1.317
+      - name: Claude Code starts the test server
+        if: ${{ !cancelled() }}
+        run: node dist/main.js run --client claude-code --out real-proof -- node test/fixtures/echo-server.mjs && node dist/main.js validate real-proof/compat.json
+
+  macos-node24:
+    name: macOS x64 (Node 24)
+    if: ${{ inputs.full || startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Which machine this is
+        run: uname -m && sw_vers
+      - run: npm install --global pnpm@10
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
