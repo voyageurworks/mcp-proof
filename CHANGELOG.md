@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`run --show-stderr`**: when a server does not verify, print the last lines it wrote to standard error. Clients usually hide them, and they often name the real cause (a missing key, a wrong path). Shown in the terminal only, never in `compat.json` or `--json`; `--env` values are replaced.
+- The stand-in client no longer passes the server's raw error output on to your terminal or CI log. Use `--show-stderr` to see a cleaned copy.
+- An `--env` value that contains another one is now replaced whole in notes.
 - `docs/why-your-mcp-server-wont-start.md` has a table of what Grok Build prints for each kind of failure, reproduced with the real client.
 - A second dated survey: the same twelve well-known MCP servers, started in Grok Build on Windows (`survey/2026-12-grok-build`). `scripts/survey.mjs` takes `--client grok-build`.
 - **A second real client: Grok Build** (`--client grok-build`). mcp-proof adds the server with `grok mcp add` in a throwaway home and lets `grok mcp list-tools` start it. Checked with Grok Build 2.0.25 on Windows 11 on 2026-12-24; no login is needed. If you have Grok Build installed, a plain `mcp-proof run` now tests it too, and a server that does not verify there makes the exit code 1; `--client claude-code` keeps the old behaviour.
