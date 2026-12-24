@@ -20,3 +20,10 @@ describe("scrubPaths", () => {
     expect(scrubPaths(`${win}${b}x and ${slash}/y`, [[win, "<home>"]])).toBe(`<home>${b}x and <home>/y`);
   });
 });
+
+describe("scrubPaths order", () => {
+  it("replaces the longest first, so a short value cannot break up a path or another value", () => {
+    const given: Array<[string, string]> = [["Local", "<env value>"], ["C:\\Users\\someone\\Local\\home-1", "<home>"], ["FAKE", "<env value>"], ["FAKE-longer", "<env value>"]];
+    expect(scrubPaths("C:\\Users\\someone\\Local\\home-1\\work FAKE-longer", given)).toBe("<home>\\work <env value>");
+  });
+});
