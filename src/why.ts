@@ -30,8 +30,13 @@ export function stdoutNoiseNote(lines: number): string {
   return `The server wrote ${lines} line${lines === 1 ? "" : "s"} to stdout that ${lines === 1 ? "is not a JSON-RPC message" : "are not JSON-RPC messages"} (a banner or log line). Some clients treat that as a broken connection ("Unexpected token"). Send logs to stderr instead.`;
 }
 
-/** The note for a result that did not complete the handshake. */
-export function explainFailure(input: { methods: string[]; process: ProcessSeen }): string {
+const UV_NOTE = " uv may also have picked a Python that is newer than the server's packages support; to test that, name an older one, for example --python 3.13 right after uvx or uv run.";
+
+/** True for a server started with uv or uvx, by name or by path, with or without .exe. */
+const runsWithUv = (command: string | undefined): boolean => /(^|[\\/])uvx?(\.exe)?$/i.test(command ?? "");
+
+/** The note for a result that did not complete the handshake. `command` is the program that starts the server. */
+export function explainFailure(input: { methods: string[]; process: ProcessSeen; command?: string }): string {
   const seen = input.process;
   if (seen.spawnError === "ENOENT") {
     return "The server command could not be started: it was not found. Check the spelling of the program name and that it is installed and on your PATH.";
@@ -42,7 +47,7 @@ export function explainFailure(input: { methods: string[]; process: ProcessSeen 
   if (seen.exit && !seen.exit.clientClosed) {
     // 1, 127 and 9009 are what a shell reports for a program it cannot find, so a mistyped program name looks like this too.
     const missing = [1, 127, 9009].includes(seen.exit.code) ? " A program name that does not exist ends with this code too, so check the spelling." : "";
-    return `The server started and then exited by itself (exit code ${seen.exit.code}) before the handshake was answered. Run the command on its own to see why.${missing} It runs here in a throwaway home with only basic variables, so if it needs an API key or a setting, pass it with --env NAME. An MCP server may write only protocol messages to standard output; send logs to standard error.`;
+    return `The server started and then exited by itself (exit code ${seen.exit.code}) before the handshake was answered. Run the command on its own to see why.${missing} It runs here in a throwaway home with only basic variables, so if it needs an API key or a setting, pass it with --env NAME. An MCP server may write only protocol messages to standard output; send logs to standard error.${runsWithUv(input.command) ? UV_NOTE : ""}`;
   }
   if (input.methods.length === 0) {
     return "The client never reached the server: nothing was exchanged. Check that the server command works on its own, and whether the client asked for approval.";
