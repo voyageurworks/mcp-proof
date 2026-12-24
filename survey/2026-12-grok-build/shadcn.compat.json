@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "tool": "mcp-proof",
+  "version": "0.1.7",
+  "generatedAt": "2026-12-24T21:49:24.705Z",
+  "system": {
+    "os": "win32",
+    "arch": "x64",
+    "release": "10.0.26300",
+    "node": "v24.22.3"
+  },
+  "server": {
+    "command": "node",
+    "args": [
+      "node_modules/shadcn/dist/index.js",
+      "mcp"
+    ],
+    "envNames": []
+  },
+  "results": [
+    {
+      "client": "grok-build",
+      "clientName": "Grok Build",
+      "standin": false,
+      "clientVersion": "2.0.25",
+      "label": "verified",
+      "commands": [
+        "grok mcp add proofsrv -- <wrapped server>",
+        "grok mcp list-tools proofsrv"
+      ],
+      "startedAt": "2026-12-24T21:49:02.014Z",
+      "durationMs": 14798,
+      "methods": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list"
+      ],
+      "realHome": "unchanged",
+      "notes": []
+    },
+    {
+      "client": "standin",
+      "clientName": "mcp-proof stand-in client",
+      "standin": true,
+      "clientVersion": "built-in",
+      "label": "verified",
+      "commands": [
+        "(built-in client) initialize, notifications/initialized, tools/list"
+      ],
+      "startedAt": "2026-12-24T21:49:16.828Z",
+      "durationMs": 7871,
+      "methods": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list"
+      ],
+      "realHome": "unknown",
+      "notes": []
+    }
+  ]
+}
