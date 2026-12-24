@@ -16,14 +16,15 @@ npx -y @voyageurworks/mcp-proof run -- npx -y your-mcp-server
 
 You need Node 22 or newer. mcp-proof starts each client it finds in a fresh throwaway home folder, tells the client to run your server, watches the conversation, and records what actually happened. It never installs a client and never touches your real client settings.
 
-**Your server shows `Failed to connect`, `CONNECTION_CLOSED` or `connection timed out after 30000ms`?** Run the command above: the result says whether the server never started, exited early, or ran without answering. The common causes, each with a check, are in [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md).
+**Your server shows `Failed to connect`, `CONNECTION_CLOSED` or `connection timed out after 30000ms`?** Run the command above: the result says whether the server never started, exited early, or ran without answering. Add `--show-stderr` before the `--` to also see the server's own last error lines, which clients hide. The common causes, each with a check, are in [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md).
 
 ## What it looks like
 
-A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.1.7, 2026-12-24):
+A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.1.8, 2026-12-24):
 
 ```text
 Claude Code                verified 2.1.358
+Grok Build                 verified 2.0.25
 mcp-proof stand-in client  verified built-in
 ```
 
@@ -32,6 +33,7 @@ mcp-proof stand-in client  verified built-in
 | Client | Version | System | Handshake | Result | Date |
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | 2.1.358 | win32 x64, Node 24.22.3 | server/discover, initialize | verified | 2026-12-24 |
+| Grok Build | 2.0.25 | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-24 |
 | mcp-proof stand-in client (stand-in, not a real product) | built-in | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-24 |
 
 ## Why
