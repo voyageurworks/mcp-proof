@@ -81,7 +81,7 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
     const notes = run.notes.map(scrub);
     const label = labelFor(handshake);
     // A result that is not verified must say, in plain words, where it stopped.
-    if (label === "failed" && notes.length === 0) notes.push(explainFailure({ methods: handshake.methods, process: parseProcess(logText) }));
+    if (label === "failed" && notes.length === 0) notes.push(explainFailure({ methods: handshake.methods, process: parseProcess(logText), command: options.server.command }));
     // The command line from setup fails in the package folder itself (npx runs the local copy); say so.
     const own = label === "verified" ? undefined : ownPackage(options.server.command, options.server.args, options.serverCwd ?? process.cwd());
     if (own) notes.push(ownPackageNote(own));
