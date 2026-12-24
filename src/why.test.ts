@@ -36,6 +36,16 @@ describe("explainFailure", () => {
     expect(text).toContain("--env NAME");
     expect(text).toMatch(/only basic variables/);
   });
+  it("names the Python version as a possible cause only for a uv or uvx server that exited by itself", () => {
+    const exited = { exit: { code: 1, afterMs: 900, clientClosed: false } };
+    for (const command of ["uvx", "uv", "C:\\tools\\uvx.exe", "/usr/local/bin/uv"]) {
+      expect(explainFailure({ methods: [], process: exited, command })).toContain("--python 3.13");
+    }
+    for (const command of ["npx", "node", "uvicorn", "/opt/uv/run.sh", undefined]) {
+      expect(explainFailure({ methods: [], process: exited, command })).not.toContain("--python");
+    }
+    expect(explainFailure({ methods: [], process: { spawnError: "ENOENT" }, command: "uvx" })).not.toContain("--python");
+  });
   it("does not suggest variables when the command was never found", () => {
     expect(explainFailure({ methods: [], process: { spawnError: "ENOENT" } })).not.toContain("--env");
   });

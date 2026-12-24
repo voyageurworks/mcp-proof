@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A hint for Python servers.** When a server started with `uv` or `uvx` exits before the handshake, the reason now also says that uv may have picked a Python newer than the server's packages support, and how to test that (`--python 3.13`). The [troubleshooting page](docs/why-your-mcp-server-wont-start.md) has this case and one more: a server that downloads something before it connects.
 - **`--help` works after a command.** `mcp-proof run --help` printed "Unknown option --help"; it now prints the usage. A `--help` after `--` still goes to your server.
 - CI only: a macOS job that never got a runner no longer turns the `macOS` workflow red. The Mac checks run in `macOS jobs`; `macOS result` still fails when a job ran and failed, and otherwise names every job that never got a runner in the job summary and a warning.
 
