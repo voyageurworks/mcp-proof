@@ -27,7 +27,7 @@ Each row has its own record in this folder (`<name>.compat.json`, schema 1, chec
 
 ## What we noticed: two clients, two ways to start the conversation
 
-Grok Build 2.0.25 opened every conversation with the classic `initialize`, then `notifications/initialized` and `tools/list`. The Claude Code versions we ran (2.1.322 and 2.1.358) send `server/discover` first and skip `initialize` when the server answers it (see the November survey). So answering only one of the two is not enough: keep `initialize` working, and answer `server/discover` or return an error for it, which made Claude Code fall back to `initialize`. What either client does when a server leaves a request unanswered was not part of this survey.
+Grok Build 2.0.25 opened every conversation with the classic `initialize`, then `notifications/initialized` and `tools/list`. Claude Code 2.1.322 and 2.1.358 both send `server/discover` first, and in the November survey 2.1.322 skipped `initialize` when the server answered it. So answering only one of the two is not enough: keep `initialize` working, and answer `server/discover` or return an error for it, which made Claude Code fall back to `initialize`. What either client does when a server leaves a request unanswered was not part of this survey.
 
 If your server is slow to start, note that Grok Build waits 30 seconds by default. Its documentation gives two ways to raise that: `startup_timeout_sec` for one server in `config.toml`, or the `MCP_TIMEOUT` environment variable (milliseconds) for all of them.
 
