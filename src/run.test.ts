@@ -42,6 +42,7 @@ describe("runAll with the stand-in client", () => {
   it("labels a server that does not exist as failed", async () => {
     const record = await runAll({ server: { command: path.join(ROOT, "no-such-server.exe"), args: [] }, recipes: [standin], serverEnv: {}, timeoutMs: 30_000, scratchRoot: scratch(), self: SELF });
     expect(record.results[0]!.label).toBe("failed");
+    expect(record.results[0]!.notes.join(" ")).toMatch(/could not be started/);
   });
 
   it("times out a server that never answers", async () => {

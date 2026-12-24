@@ -16,12 +16,16 @@ export function redactArgs(args: string[]): string[] {
   return out;
 }
 
-/** Replace every occurrence of any given private path with a placeholder, in either slash style. */
+/**
+ * Replace every occurrence of any given private path or value with a placeholder, in either slash style, or with the doubled
+ * backslashes of a printed string. The longest goes first,
+ * so one that contains another is replaced whole, whatever order they are given in.
+ */
 export function scrubPaths(text: string, replacements: Array<[string, string]>): string {
   let out = text;
-  for (const [from, to] of replacements) {
+  for (const [from, to] of [...replacements].sort((a, b) => b[0].length - a[0].length)) {
     if (!from) continue;
-    for (const variant of new Set([from, from.replaceAll("\\", "/"), from.replaceAll("/", "\\")])) out = out.split(variant).join(to);
+    for (const variant of new Set([from.replaceAll("\\", "\\\\"), from, from.replaceAll("\\", "/"), from.replaceAll("/", "\\")])) out = out.split(variant).join(to);
   }
   return out;
 }
