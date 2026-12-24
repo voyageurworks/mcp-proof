@@ -141,7 +141,7 @@ What was run and what was not is on [the plugin page](docs/claude-code-plugin.md
 - **Your command line is scrubbed.** Arguments that follow a flag like `--api-key`, `NAME=value` pairs with a sensitive name, long random-looking words and passwords inside URLs are replaced with `<redacted>` in the record.
 - **No private paths.** Throwaway paths are shown as `<home>`; nothing from your real home appears.
 - **No installs, no network of its own.** mcp-proof never downloads or installs a client. It makes no network calls itself (your server and the client may).
-- **Real-home check.** For clients with a known settings folder it compares that folder before and after the run and records `unchanged` or `changed`. If a copy of that client was already running, `changed` can be a false alarm; mcp-proof says so in the notes.
+- **Real-home check.** For clients with a known settings folder it compares that folder before and after the run (for Grok Build, only its `config.toml`) and records `unchanged` or `changed`. If a copy of that client was already running, `changed` can be a false alarm; mcp-proof says so in the notes.
 
 ## Next to similar tools
 
@@ -149,7 +149,7 @@ Claims below come from each project's own README or description, read on 2026-11
 
 | | mcp-proof | [MCP Inspector](https://github.com/modelcontextprotocol/inspector) CLI | Conformance Actions (for example [mcp-use/mcp-conformance-action](https://github.com/mcp-use/mcp-conformance-action)) | [canimcp](https://github.com/blues/canimcp) |
 | --- | --- | --- | --- | --- |
-| Runs your server through real client products | Yes (Claude Code in this version) | No: it is its own client | No: protocol checks against a server | No: a static compatibility table |
+| Runs your server through real client products | Yes (Claude Code and Grok Build in this version) | No: it is its own client | No: protocol checks against a server | No: a static compatibility table |
 | Dated evidence per client version and OS | Yes | No | No | A table, not generated from your server |
 | Debug a server interactively | No | Yes | No | No |
 | Protocol conformance | No | Partly | Yes | No |
