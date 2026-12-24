@@ -11,7 +11,7 @@
   "bin": { "mcp-proof": "dist/main.js" },
   "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "docs", "action.yml"],
   "engines": { "node": ">=22" },
-  "keywords": ["mcp", "model-context-protocol", "compatibility", "testing", "claude-code", "ci"],
+  "keywords": ["mcp", "model-context-protocol", "compatibility", "testing", "claude-code", "grok-build", "ci"],
   "scripts": {
     "build": "tsc -p .",
     "check": "tsc -p . --noEmit",
