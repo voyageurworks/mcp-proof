@@ -43,7 +43,7 @@ Each of these was reproduced with the real Grok Build 2.0.25 on Windows 11 on 20
 
 - **`grok mcp doctor <name>` shows the step that failed** (command found, server started, handshake, tools) and which config files Grok Build looked at.
 - **"timed out after 30s" can also be a slow first download.** Raise the limit with `startup_timeout_sec = 90` under that server in `~/.grok/config.toml`, or set `MCP_TIMEOUT=90000` for all servers.
-- **"connection closed" does not say why.** Grok Build did not show what the server wrote to standard error, in our case a line naming the missing API key. Run the command by itself in a terminal to see it.
+- **"connection closed" does not say why.** Grok Build did not show what the server wrote to standard error, in our case a line naming the missing API key. Run the command by itself in a terminal to see it, or use `mcp-proof run --show-stderr`.
 - **`npx` needs no `cmd /c` here.** `npx -y <server>` and `cmd /c npx -y <server>` both connected on Windows.
 
 ## Find out which one you have

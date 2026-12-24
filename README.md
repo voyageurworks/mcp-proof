@@ -75,7 +75,9 @@ mcp-proof badge compat.json --out badges
 mcp-proof validate compat.json
 ```
 
-Options for `run`: `--client <id>` (repeatable; default every client), `--env NAME[=VALUE]` (give the server a variable; `NAME` alone copies it from your shell), `--out <dir>`, `--json`, `--timeout <seconds>`, `--cwd <dir>` (the server's working folder; default the current folder), `--scratch <dir>`, `--keep`.
+Options for `run`: `--client <id>` (repeatable; default every client), `--env NAME[=VALUE]` (give the server a variable; `NAME` alone copies it from your shell), `--out <dir>`, `--json`, `--timeout <seconds>`, `--cwd <dir>` (the server's working folder; default the current folder), `--scratch <dir>`, `--keep`, `--show-stderr`.
+
+**Stuck on `failed`?** Clients usually show only "connection closed". Add `--show-stderr` and mcp-proof prints the last lines your server wrote to standard error, for example a missing setting. They are shown in your terminal only and never enter the record. The values you gave with `--env` (three characters or longer) are hidden when they appear exactly as given, not when the server encodes them, and a server can print other secrets, so read the lines before you share them.
 
 Exit codes: `0` every client that ran was verified (and at least one ran), `1` a client ran but did not verify or a client you named is missing, `2` a usage problem.
 
@@ -137,6 +139,7 @@ What was run and what was not is on [the plugin page](docs/claude-code-plugin.md
 ## What it records, and what it never does
 
 - **The log holds method names only.** For every message it stores the direction, the kind (request, notification, response, error), the method name and a small integer that pairs a request with its answer (the id the client chose, which may be any string or number, is never written). Parameters, results, tool names, tool output and every other field are dropped before anything is written, so a log or `compat.json` can be shown to anyone, including an AI assistant. It also records what the server process itself did, so a failure can say why: whether the command could be started (a short error code such as ENOENT), its exit code and how long it ran. No output, text or path is recorded.
+- **Server error output is read only when you ask.** With `--show-stderr` it is copied to a file in the throwaway home (the end of it, up to about 512 KB), the last lines are shown in your terminal, and the file is deleted with the home (unless you also pass `--keep`). Without the option mcp-proof does not read it.
 - **Credentials do not reach the client.** The client's environment is built from an allow-list (path, temp folder, proxy settings, locale). Anything that looks like a login (`*KEY*`, `*TOKEN*`, `*SECRET*`, `ANTHROPIC_*` and so on) is not passed on. A variable your server needs is given with `--env`; only its name is recorded, and its value is also scrubbed from notes. The value does have to reach the client, so it is written into the client's config inside the throwaway home; that home is deleted when the run ends, but a home you keep with `--keep` (or one left by a run that was killed) holds those values until you delete it.
 - **Your command line is scrubbed.** Arguments that follow a flag like `--api-key`, `NAME=value` pairs with a sensitive name, long random-looking words and passwords inside URLs are replaced with `<redacted>` in the record.
 - **No private paths.** Throwaway paths are shown as `<home>`; nothing from your real home appears.

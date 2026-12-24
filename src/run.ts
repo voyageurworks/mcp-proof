@@ -11,6 +11,7 @@ import { killAllChildren } from "./proc.js";
 import { ownPackage, ownPackageNote } from "./ownPackage.js";
 import { explainFailure, parseProcess, stdoutNoiseNote } from "./why.js";
 import { redactArgs, scrubPaths } from "./redact.js";
+import { stderrTail } from "./stderrTail.js";
 import type { Recipe, RunResult } from "./types.js";
 
 // One source of truth: package.json sits one folder above both src/ and dist/.
@@ -35,6 +36,8 @@ export interface RunOptions {
   /** Keep the throwaway homes after the run (default: remove them). */
   keep?: boolean;
   onProgress?: (message: string) => void;
+  /** Given only for --show-stderr: receives the last error lines of a server that did not verify. They never enter the record. */
+  onServerStderr?: (clientName: string, lines: string[]) => void;
 }
 
 export async function runAll(options: RunOptions): Promise<CompatRecord> {
@@ -68,15 +71,20 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
     const workDir = path.join(home.root, "work");
     mkdirSync(workDir, { recursive: true });
     const logFile = path.join(home.root, "proof.log");
+    const stderrFile = options.onServerStderr ? path.join(home.root, "server-stderr.txt") : undefined;
+    const stderrArgs = stderrFile ? ["--stderr", stderrFile] : [];
     const cwdArgs = options.serverCwd ? ["--cwd", options.serverCwd] : [];
-    const wrapped: Launch = { command: process.execPath, args: [options.self ?? SELF, "wrap", "--log", logFile, ...cwdArgs, "--", options.server.command, ...options.server.args] };
+    const wrapped: Launch = { command: process.execPath, args: [options.self ?? SELF, "wrap", "--log", logFile, ...cwdArgs, ...stderrArgs, "--", options.server.command, ...options.server.args] };
     const before = recipe.realHomePaths.length > 0 ? snapshot(realHome(), recipe.realHomePaths) : null;
     const run: RunResult = await recipe.run({ home, workDir, wrapped, logFile, serverEnv: options.serverEnv, timeoutMs: options.timeoutMs })
       .catch((error: NodeJS.ErrnoException) => ({ commands: [], exitCode: null, timedOut: false, notes: [`The recipe failed to run: ${error.code ?? "error"}`] }));
     const after = before === null ? null : snapshot(realHome(), recipe.realHomePaths);
     const logText = existsSync(logFile) ? readFileSync(logFile, "utf8") : "";
     const handshake = summarize(parseLog(logText));
-    const scrub = (text: string) => scrubPaths(text, [[home.root, "<home>"], [options.self ?? SELF, "<mcp-proof>"], [process.execPath, "node"], ...Object.values(options.serverEnv).filter(value => value.length >= 3).map((value): [string, string] => [value, "<env value>"])]);
+    // Longest value first, so a value that contains another one is replaced whole.
+    const envValues = Object.values(options.serverEnv).filter(value => value.length >= 3).sort((a, b) => b.length - a.length);
+    const replacements: Array<[string, string]> = [...envValues.map((value): [string, string] => [value, "<env value>"]), [home.root, "<home>"], [options.self ?? SELF, "<mcp-proof>"], [process.execPath, "node"]];
+    const scrub = (text: string) => scrubPaths(text, replacements);
     const realHomeState = before === null || after === null ? "unknown" : compareSnapshots(before, after);
     const notes = run.notes.map(scrub);
     const label = labelFor(handshake);
@@ -94,11 +102,13 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
       label, commands: run.commands.map(scrub), startedAt, durationMs: Date.now() - started,
       methods: handshake.methods, realHome: realHomeState, notes,
     });
+    if (stderrFile && label !== "verified") options.onServerStderr!(recipe.name, stderrTail(existsSync(stderrFile) ? readFileSync(stderrFile, "utf8") : "", replacements));
     if (!options.keep) rmSync(home.root, { recursive: true, force: true });
   }
   process.off("SIGINT", onInterrupt);
   process.off("SIGTERM", onTerminate);
-  if (options.keep) options.onProgress?.(`Kept the throwaway homes in ${scratch}. They hold the --env values you passed; delete the folder when you are done.`);
+  const stderrFileKept = options.onServerStderr !== undefined;
+  if (options.keep) options.onProgress?.(`Kept the throwaway homes in ${scratch}. They hold the --env values you passed${stderrFileKept ? " and what the server wrote to standard error" : ""}; delete the folder when you are done.`);
   else rmSync(scratch, { recursive: true, force: true });
   return {
     schema: SCHEMA, tool: "mcp-proof", version: VERSION, generatedAt: new Date().toISOString(), system: systemInfo(),

@@ -34,17 +34,18 @@ const USAGE = [
   "  --timeout <sec>   per-client limit (default 90)",
   "  --cwd <dir>       the server's working folder (default: the current folder); clients always run in a throwaway home",
   "  --scratch <dir>   where throwaway homes are made (default: the system temp folder)",
-  "  --keep            keep the throwaway homes. A kept home holds the --env values you passed, in the client's own config; delete it yourself when done",
+  "  --show-stderr     when a server does not verify, show the last lines it wrote to standard error, here in the terminal only (never in the record). Exact --env values are hidden; other secrets a server prints are not",
+  "  --keep            keep the throwaway homes. A kept home holds the --env values you passed, in the client's own config, and with --show-stderr the server's error output; delete it yourself when done",
   "",
   "Exit codes: 0 every client that ran was verified (and at least one ran), 1 a client ran but did not verify or a client you named is missing, 2 usage problem.",
   "mcp-proof never installs a client and never reads your real client settings. Logs hold method names only.",
   "",
 ].join("\n");
 
-interface RunArgs { server: Launch; clients: string[]; env: Record<string, string>; out?: string; cwd?: string; json: boolean; timeoutSec: number; scratch?: string; keep: boolean }
+interface RunArgs { server: Launch; clients: string[]; env: Record<string, string>; out?: string; cwd?: string; json: boolean; timeoutSec: number; scratch?: string; keep: boolean; showStderr: boolean }
 
 function parseRun(argv: string[], io: Io, environment: NodeJS.ProcessEnv): RunArgs | null {
-  const args: RunArgs = { server: { command: "", args: [] }, clients: [], env: {}, json: false, timeoutSec: 90, keep: false };
+  const args: RunArgs = { server: { command: "", args: [] }, clients: [], env: {}, json: false, timeoutSec: 90, keep: false, showStderr: false };
   let serverText: string | undefined;
   const dash = argv.indexOf("--");
   const options = dash >= 0 ? argv.slice(0, dash) : argv;
@@ -72,6 +73,7 @@ function parseRun(argv: string[], io: Io, environment: NodeJS.ProcessEnv): RunAr
         args.timeoutSec = seconds;
       } else if (flag === "--json") args.json = true;
       else if (flag === "--keep") args.keep = true;
+      else if (flag === "--show-stderr") args.showStderr = true;
       else throw new Error(`Unknown option ${flag}.`);
     } catch (error) {
       io.err(`mcp-proof: ${(error as Error).message}\n`);
@@ -122,11 +124,12 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
     const dash = rest.indexOf("--");
     const logAt = rest.indexOf("--log");
     const cwdAt = rest.indexOf("--cwd");
+    const stderrAt = rest.indexOf("--stderr");
     if (dash < 0 || logAt < 0 || logAt > dash || !rest[logAt + 1] || dash + 1 >= rest.length || (cwdAt >= 0 && (cwdAt > dash || !rest[cwdAt + 1]))) {
       io.err("Usage: mcp-proof wrap --log <file> [--cwd <dir>] -- <server command> [args...]\n");
       return 2;
     }
-    return wrap(rest[logAt + 1]!, { command: rest[dash + 1]!, args: rest.slice(dash + 2) }, cwdAt >= 0 ? rest[cwdAt + 1] : undefined);
+    return wrap(rest[logAt + 1]!, { command: rest[dash + 1]!, args: rest.slice(dash + 2) }, cwdAt >= 0 && cwdAt < dash ? rest[cwdAt + 1] : undefined, stderrAt >= 0 && stderrAt < dash ? rest[stderrAt + 1] : undefined);
   }
 
   if (command === "clients") {
@@ -170,11 +173,17 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
     const args = parseRun(rest, io, environment);
     if (!args) return 2;
     const recipes = args.clients.length > 0 ? args.clients.map(id => recipeById(id)!) : RECIPES;
-    const record = await runAll({ server: args.server, recipes, serverEnv: args.env, timeoutMs: args.timeoutSec * 1000, scratchRoot: args.scratch, serverCwd: path.resolve(args.cwd ?? process.cwd()), keep: args.keep, onProgress: message => io.err(`${message}\n`) });
+    const serverLines: string[] = [];
+    const onServerStderr = (client: string, lines: string[]) => {
+      if (lines.length === 0) serverLines.push(`${client}: the server wrote nothing to standard error.`);
+      else serverLines.push(`${client}: the last lines the server wrote to standard error:`, ...lines.map(line => `  | ${line}`));
+    };
+    const record = await runAll({ server: args.server, recipes, serverEnv: args.env, timeoutMs: args.timeoutSec * 1000, scratchRoot: args.scratch, serverCwd: path.resolve(args.cwd ?? process.cwd()), keep: args.keep, ...(args.showStderr ? { onServerStderr } : {}), onProgress: message => io.err(`${message}\n`) });
     if (args.out) writeOutputs(args.out, record);
     io.out(args.json ? `${JSON.stringify(record, null, 2)}\n` : renderSummary(record));
     const why = renderNotes(record);
     if (!args.json && why.length > 0) io.err(["", "Why it did not verify:", ...why.map(line => `  ${line}`), ""].join(String.fromCharCode(10)));
+    if (serverLines.length > 0) io.err(`\n${serverLines.join("\n")}\n(${args.keep ? "Also kept in the throwaway home, because of --keep." : "Shown here only, not saved."} Read it before you share it: a server may print secrets.)\n`);
     if (!args.json) io.err(`\n${nextHints(record.results.map(result => result.label), { out: args.out, server: args.server.command }).map(line => `- ${line}`).join("\n")}\n`);
     const ran = record.results.filter(result => result.label !== "not-installed");
     const named = new Set(args.clients);
