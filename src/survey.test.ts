@@ -45,6 +45,13 @@ describe("renderSurvey", () => {
     expect(text).toContain("linux x64, Node 24.0.0");
     expect(text).toMatch(/does \*\*not\*\* mean a tool was called/);
   });
+  it("names the client it ran, in the title and the table, and not the other one", () => {
+    const grok: string = renderSurvey({ ...base, client: "Grok Build", rows });
+    expect(grok).toContain("start in Grok Build?");
+    expect(grok).toContain("| Handshake | Grok Build |");
+    expect(grok).not.toContain("Claude Code");
+    expect(text).toContain("| Handshake | Claude Code |");
+  });
   it("puts every server in the table with its exact version", () => {
     expect(text).toContain("| `a-mcp` 1.0.0 |");
     expect(text).toContain("| `@s/b` 2.0.0 |");
