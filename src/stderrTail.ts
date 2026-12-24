@@ -7,7 +7,16 @@ export const STDERR_LIMIT = 256 * 1024;
 /** Keeps the end of a stream in a file. It is on disk after every write, because a client may kill the wrapper at any moment. */
 export function tailFile(file: string, limit = STDERR_LIMIT): (chunk: Buffer) => void {
   let size = 0;
-  return chunk => {
+  let skipping = false;
+  return input => {
+    let chunk = input;
+    // The start of this line was dropped, so the rest of it goes too.
+    if (skipping) {
+      const next = chunk.indexOf(10);
+      if (next < 0) return;
+      chunk = chunk.subarray(next + 1);
+      skipping = false;
+    }
     appendFileSync(file, chunk);
     size += chunk.length;
     if (size <= limit * 2) return;
@@ -15,6 +24,7 @@ export function tailFile(file: string, limit = STDERR_LIMIT): (chunk: Buffer) =>
     const end = all.subarray(all.length - limit);
     // Start at a whole line: a value cut in half could no longer be recognised and hidden.
     const newline = end.indexOf(10);
+    skipping = newline < 0;
     const rest = newline < 0 ? Buffer.alloc(0) : end.subarray(newline + 1);
     writeFileSync(file, rest);
     size = rest.length;

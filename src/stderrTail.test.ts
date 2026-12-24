@@ -39,6 +39,17 @@ describe("tailFile", () => {
   });
 });
 
+describe("tailFile with one huge line", () => {
+  it("drops the whole line, not only its start", () => {
+    const file = path.join(mkdtempSync(path.join(os.tmpdir(), "mcp-proof-tail-")), "err.txt");
+    const keep = tailFile(file, 100);
+    keep(Buffer.from(`${"x".repeat(250)}FAKE-lo`));
+    keep(Buffer.from("nger-value rest"));
+    keep(Buffer.from(" of it\nnext line\n"));
+    expect(readFileSync(file, "utf8")).toBe("next line\n");
+  });
+});
+
 describe("run --show-stderr", () => {
   // The marker is made upper case at run time, so the command line itself (which is in the record) does not hold it.
   const boom = "process.stderr.write('server says'.toUpperCase()+': '+process.env.MY_VAR+' is not a valid key\\n');setTimeout(()=>process.exit(3),50)";

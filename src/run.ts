@@ -81,19 +81,20 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
     const after = before === null ? null : snapshot(realHome(), recipe.realHomePaths);
     const logText = existsSync(logFile) ? readFileSync(logFile, "utf8") : "";
     const handshake = summarize(parseLog(logText));
-    // Longest value first, so a value that contains another one is replaced whole.
-    const envValues = Object.values(options.serverEnv).filter(value => value.length >= 3).sort((a, b) => b.length - a.length);
+    const envValues = Object.values(options.serverEnv).filter(value => value.length >= 3);
     const replacements: Array<[string, string]> = [...envValues.map((value): [string, string] => [value, "<env value>"]), [home.root, "<home>"], [options.self ?? SELF, "<mcp-proof>"], [process.execPath, "node"]];
     const scrub = (text: string) => scrubPaths(text, replacements);
     const realHomeState = before === null || after === null ? "unknown" : compareSnapshots(before, after);
     const notes = run.notes.map(scrub);
     const label = labelFor(handshake);
     // A result that is not verified must say, in plain words, where it stopped.
-    if (label === "failed" && notes.length === 0) notes.push(explainFailure({ methods: handshake.methods, process: parseProcess(logText), command: options.server.command }));
+    const seen = parseProcess(logText);
+    // A command that could not be started is always said, even when the recipe left a vaguer note of its own.
+    if (label === "failed" && (notes.length === 0 || seen.spawnError)) notes.push(explainFailure({ methods: handshake.methods, process: seen, command: options.server.command }));
     // The command line from setup fails in the package folder itself (npx runs the local copy); say so.
     const own = label === "verified" ? undefined : ownPackage(options.server.command, options.server.args, options.serverCwd ?? process.cwd());
     if (own) notes.push(ownPackageNote(own));
-    const noise = parseProcess(logText).stdoutNoiseLines;
+    const noise = seen.stdoutNoiseLines;
     if (noise) notes.push(stdoutNoiseNote(noise));
     if (label === "started" && notes.length === 0) notes.push("The server answered the handshake (initialize or server/discover), but tools/list was not answered.");
     if (realHomeState === "changed") notes.push("Files in your real home folder for this client changed during the run. mcp-proof only writes inside its throwaway home, so a copy of this client that was already running is the likely cause.");
