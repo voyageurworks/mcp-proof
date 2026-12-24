@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addArguments, claudeEnv } from "./claudeCode.js";
+import { grokAddArguments, grokEnv, grokVersion } from "./grokBuild.js";
 import { RECIPES, recipeById } from "./index.js";
 
 describe("claude mcp add arguments", () => {
@@ -28,6 +29,23 @@ describe("claudeEnv", () => {
     expect(env.HOME).toBe("/h");
     expect(env.CLAUDE_CONFIG_DIR).toBe("/h/.claude");
     expect(Object.keys(env).sort()).toEqual(["CLAUDE_CONFIG_DIR", "HOME", "MCP_TIMEOUT", "PATH"]);
+  });
+});
+
+describe("Grok Build", () => {
+  it("puts every option before the double dash and the server command after it, unchanged", () => {
+    const wrapped = { command: "node", args: ["main.js", "wrap", "--", "npx", "-y", "pkg"] };
+    const args = grokAddArguments({ serverEnv: { A: "1", B: "two words" }, wrapped });
+    expect(args).toEqual(["mcp", "add", "--env", "A=1", "--env", "B=two words", "proofsrv", "--", "node", ...wrapped.args]);
+  });
+  it("gives Grok Build a start-up wait that follows mcp-proof's own timeout", () => {
+    const home = { root: "/h", env: { HOME: "/h" } };
+    expect(grokEnv({ home, timeoutMs: 90_000 })).toEqual({ HOME: "/h", MCP_TIMEOUT: "80000" });
+    expect(grokEnv({ home, timeoutMs: 5_000 }).MCP_TIMEOUT).toBe("10000");
+  });
+  it("recognises Grok Build and not another program called grok", () => {
+    expect(grokVersion("grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]\n")).toBe("2.0.25");
+    for (const other of ["1.0.4", "grok-cli 0.3.1", "", "usage: grok pattern file"]) expect(grokVersion(other)).toBeUndefined();
   });
 });
 

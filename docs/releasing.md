@@ -32,4 +32,4 @@ GitHub's free macOS runners are scarce (a free plan gets at most 5 macOS jobs at
 5. Tag `vX.Y.Z` and publish the GitHub release; the workflow pauses at the `npm-publish` environment. Before approving, check the tag, the version and the tarball.
 
 ## What 0.1.0 does and does not claim
-It claims a `compat.json` schema 1 that is meant to stay stable, and honest labels. It supports one real client (Claude Code); the README says so. Under 0.x the command line may still change in a minor release; a 1.0 should wait until more than one real client has been run.
+It claims a `compat.json` schema 1 that is meant to stay stable, and honest labels. It supported one real client (Claude Code); Grok Build was added after 0.1.7. Under 0.x the command line may still change in a minor release; a 1.0 should wait until more than one real client has been run.
