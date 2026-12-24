@@ -21,6 +21,12 @@ describe("scrubPaths", () => {
   });
 });
 
+describe("scrubPaths in a printed string", () => {
+  it("replaces a path whose backslashes are doubled", () => {
+    expect(scrubPaths("path: 'C:\\\\Users\\\\someone\\\\app'", [["C:\\Users\\someone", "~"]])).toBe("path: '~\\\\app'");
+  });
+});
+
 describe("scrubPaths order", () => {
   it("replaces the longest first, so a short value cannot break up a path or another value", () => {
     const given: Array<[string, string]> = [["Local", "<env value>"], ["C:\\Users\\someone\\Local\\home-1", "<home>"], ["FAKE", "<env value>"], ["FAKE-longer", "<env value>"]];

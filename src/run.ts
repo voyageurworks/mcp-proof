@@ -82,7 +82,7 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
     const logText = existsSync(logFile) ? readFileSync(logFile, "utf8") : "";
     const handshake = summarize(parseLog(logText));
     const envValues = Object.values(options.serverEnv).filter(value => value.length >= 3);
-    const replacements: Array<[string, string]> = [...envValues.map((value): [string, string] => [value, "<env value>"]), [home.root, "<home>"], [options.self ?? SELF, "<mcp-proof>"], [process.execPath, "node"]];
+    const replacements: Array<[string, string]> = [...envValues.map((value): [string, string] => [value, "<env value>"]), [home.root, "<home>"], [options.self ?? SELF, "<mcp-proof>"], [process.execPath, "node"], [realHome(), "~"]];
     const scrub = (text: string) => scrubPaths(text, replacements);
     const realHomeState = before === null || after === null ? "unknown" : compareSnapshots(before, after);
     const notes = run.notes.map(scrub);

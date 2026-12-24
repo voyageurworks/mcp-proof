@@ -77,7 +77,7 @@ mcp-proof validate compat.json
 
 Options for `run`: `--client <id>` (repeatable; default every client), `--env NAME[=VALUE]` (give the server a variable; `NAME` alone copies it from your shell), `--out <dir>`, `--json`, `--timeout <seconds>`, `--cwd <dir>` (the server's working folder; default the current folder), `--scratch <dir>`, `--keep`, `--show-stderr`.
 
-**Stuck on `failed`?** Clients usually show only "connection closed". Add `--show-stderr` and mcp-proof prints the last lines your server wrote to standard error, for example a missing setting. They are shown in your terminal only and never enter the record. The values you gave with `--env` (three characters or longer) are hidden when they appear exactly as given, not when the server encodes them, and a server can print other secrets, so read the lines before you share them.
+**Stuck on `failed`?** Clients usually show only "connection closed". Add `--show-stderr` and mcp-proof prints the last lines your server wrote to standard error, for example a missing setting. They are shown in your terminal only and never enter the record. Your home folder is shortened to `~`. The values you gave with `--env` (three characters or longer) are hidden when they appear exactly as given, not when the server encodes them, and a server can print other secrets, so read the lines before you share them.
 
 Exit codes: `0` every client that ran was verified (and at least one ran), `1` a client ran but did not verify or a client you named is missing, `2` a usage problem.
 

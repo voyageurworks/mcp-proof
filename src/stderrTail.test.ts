@@ -53,11 +53,11 @@ describe("tailFile with one huge line", () => {
 describe("run --show-stderr", () => {
   // The marker is made upper case at run time, so the command line itself (which is in the record) does not hold it.
   const boom = "process.stderr.write('server says'.toUpperCase()+': '+process.env.MY_VAR+' is not a valid key\\n');setTimeout(()=>process.exit(3),50)";
-  const run = async (extra: string[], script = boom) => {
+  const run = async (extra: string[], script = boom, serverArgs: string[] = []) => {
     const out: string[] = [];
     const err: string[] = [];
     const scratch = mkdtempSync(path.join(process.env.MCP_PROOF_TEST_TMP ?? os.tmpdir(), "mcp-proof-stderr-"));
-    const code = await main(["run", "--client", "standin", "--timeout", "30", "--scratch", scratch, "--env", "MY_VAR=FAKE-value-123", ...extra, "--", process.execPath, "-e", script], { out: s => { out.push(s); }, err: s => { err.push(s); } });
+    const code = await main(["run", "--client", "standin", "--timeout", "30", "--scratch", scratch, "--env", "MY_VAR=FAKE-value-123", ...extra, "--", process.execPath, "-e", script, ...serverArgs], { out: s => { out.push(s); }, err: s => { err.push(s); } });
     return { code, out: out.join(""), err: err.join(""), scratch };
   };
 
@@ -78,6 +78,11 @@ describe("run --show-stderr", () => {
     const result = await run([]);
     expect(result.err).not.toContain("SERVER SAYS");
     expect(result.err).toContain("--show-stderr");
+  });
+  it("shortens the real home folder to ~, so a pasted line does not carry a username", async () => {
+    const result = await run(["--show-stderr"], "console.error('no config in '+require('node:path').join(process.argv[1],'app','config.json'));setTimeout(()=>process.exit(3),50)", [os.homedir()]);
+    expect(result.err).toMatch(/no config in ~[\\/]app[\\/]config\.json/);
+    expect(result.err).not.toContain(os.homedir());
   });
   it("says so when the server wrote nothing", async () => {
     const result = await run(["--show-stderr"], "setTimeout(()=>process.exit(3),50)");
