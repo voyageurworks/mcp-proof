@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `docs/why-your-mcp-server-wont-start.md` has a table of what Grok Build prints for each kind of failure, reproduced with the real client.
 - A second dated survey: the same twelve well-known MCP servers, started in Grok Build on Windows (`survey/2026-12-grok-build`). `scripts/survey.mjs` takes `--client grok-build`.
 - **A second real client: Grok Build** (`--client grok-build`). mcp-proof adds the server with `grok mcp add` in a throwaway home and lets `grok mcp list-tools` start it. Checked with Grok Build 2.0.25 on Windows 11 on 2026-12-24; no login is needed. If you have Grok Build installed, a plain `mcp-proof run` now tests it too, and a server that does not verify there makes the exit code 1; `--client claude-code` keeps the old behaviour.
 - **A hint for Python servers.** When a server started with `uv` or `uvx` exits before the handshake, the reason now also says that uv may have picked a Python newer than the server's packages support, and how to test that (`--python 3.13`). The [troubleshooting page](docs/why-your-mcp-server-wont-start.md) has this case and one more: a server that downloads something before it connects.
