@@ -29,6 +29,23 @@ Each of these was reproduced with the real Claude Code 2.1.322 on Windows 11 on 
 
 So `CONNECTION_CLOSED` means the process was not there to talk to (it never started, or it ended), and "timed out" means a process was running but did not answer the handshake in time. The last row matters for authors: on standard output an MCP server may write only protocol messages; send logs to standard error. Two different causes share each message, so the message alone does not say which one you have; run the command by itself in a terminal first, and use mcp-proof to run it in the real client and record what happened.
 
+## What Grok Build prints when an MCP server fails
+
+Each of these was reproduced with the real Grok Build 2.0.25 on Windows 11 on 2026-12-24, in a throwaway home, using `grok mcp add <name> -- <command>` and then `grok mcp list-tools <name>`:
+
+| What the command did | What `grok mcp list-tools` printed |
+| --- | --- |
+| The command does not exist (for example a typo in the program name) | `MCP server '<name>' is not started: command not found (<command>)` |
+| The command started and exited at once | `MCP server '<name>' handshake failed: connection closed: initialize response` |
+| `npx` was asked for a package that does not exist | `MCP server '<name>' handshake failed: connection closed: initialize response` |
+| The command started and kept running but never spoke MCP | `MCP server '<name>' timed out after 30s` |
+| The command printed a plain line of text to standard output, then spoke MCP normally | No error: the tools were listed |
+
+- **`grok mcp doctor <name>` shows the step that failed** (command found, server started, handshake, tools) and which config files Grok Build looked at.
+- **"timed out after 30s" can also be a slow first download.** Raise the limit with `startup_timeout_sec = 90` under that server in `~/.grok/config.toml`, or set `MCP_TIMEOUT=90000` for all servers.
+- **"connection closed" does not say why.** Grok Build did not show what the server wrote to standard error, in our case a line naming the missing API key. Run the command by itself in a terminal to see it.
+- **`npx` needs no `cmd /c` here.** `npx -y <server>` and `cmd /c npx -y <server>` both connected on Windows.
+
 ## Find out which one you have
 
 ```sh

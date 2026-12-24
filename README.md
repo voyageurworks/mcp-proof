@@ -119,7 +119,7 @@ A CI script can rely on `schema` (a whole number, currently `1`), `results[].cli
     out: proof
 ```
 
-Guides: [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md) and [putting a verified table and badge in your README](docs/badge.md). A dated example of what it finds: [twelve well-known MCP servers in Claude Code on Windows](survey/2026-11/README.md).
+Guides: [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md) and [putting a verified table and badge in your README](docs/badge.md). A dated example of what it finds: twelve well-known MCP servers on Windows, [in Claude Code](survey/2026-11/README.md) and [in Grok Build](survey/2026-12-grok-build/README.md).
 
 The Action runs on the runner you choose, so it only finds clients you installed in an earlier step. It never installs clients. See [docs/how-it-works.md](docs/how-it-works.md).
 
