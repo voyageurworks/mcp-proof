@@ -54,6 +54,7 @@ mcp-proof stand-in client  verified built-in
 | Client | How it is driven | Checked |
 | --- | --- | --- |
 | Claude Code | `claude mcp add` then `claude mcp list` in a throwaway home (`CLAUDE_CONFIG_DIR` and all home variables redirected). Claude Code's health check starts the server and sends `initialize`, `notifications/initialized` and `tools/list`; Claude Code 2.1.322 first tries `server/discover` and skips `initialize` when the server answers it. No login is needed. | Claude Code 2.1.358, by hand on Windows 11 on 2026-12-24 (a server that answers `server/discover`); Claude Code 2.1.322, by hand on Windows 11 on 2026-11-11 (a server that answers `server/discover` and one that does not); Claude Code 2.1.317, by hand on Windows 11 and in GitHub Actions on Ubuntu and Windows runners (installed from its official npm package), and on macOS in the same way on the release commit `2dd6e91` (the `v0.1.0` tag) and on `33f90fa`, 2026-11-03. |
+| Grok Build | `grok mcp add` then `grok mcp list-tools` in a throwaway home. Grok Build starts the server and sends `initialize`, `notifications/initialized` and `tools/list`. No login is needed. | Grok Build 2.0.25, by hand on Windows 11 on 2026-12-24 (a server that works, one that needs 38 seconds to answer, one that exits, one that stays silent and a mistyped program name). Not run on macOS or Linux yet. |
 | Built-in stand-in | A minimal client inside mcp-proof: `initialize`, `notifications/initialized`, `tools/list`. It is **not a real client product** and is labelled that way everywhere. | GitHub Actions on Ubuntu and Windows with Node 22 and 24 (the `CI` badge), on macOS in a separate workflow (the `macOS` badge; passed on the release commit `2dd6e91` and on `33f90fa`), and by hand on Windows 11 and on Ubuntu under WSL. A timeout or Ctrl-C stops the server and removes the throwaway folders (tested on Linux and macOS in CI). |
 
 More clients are added as recipes, each tested against the real client before it is listed. mcp-proof does not claim support for a client it has not run.
@@ -140,7 +141,7 @@ What was run and what was not is on [the plugin page](docs/claude-code-plugin.md
 - **Your command line is scrubbed.** Arguments that follow a flag like `--api-key`, `NAME=value` pairs with a sensitive name, long random-looking words and passwords inside URLs are replaced with `<redacted>` in the record.
 - **No private paths.** Throwaway paths are shown as `<home>`; nothing from your real home appears.
 - **No installs, no network of its own.** mcp-proof never downloads or installs a client. It makes no network calls itself (your server and the client may).
-- **Real-home check.** For clients with a known settings folder it compares that folder before and after the run and records `unchanged` or `changed`. If a copy of that client was already running, `changed` can be a false alarm; mcp-proof says so in the notes.
+- **Real-home check.** For clients with a known settings folder it compares that folder before and after the run (for Grok Build, only its `config.toml`) and records `unchanged` or `changed`. If a copy of that client was already running, `changed` can be a false alarm; mcp-proof says so in the notes.
 
 ## Next to similar tools
 
@@ -148,7 +149,7 @@ Claims below come from each project's own README or description, read on 2026-11
 
 | | mcp-proof | [MCP Inspector](https://github.com/modelcontextprotocol/inspector) CLI | Conformance Actions (for example [mcp-use/mcp-conformance-action](https://github.com/mcp-use/mcp-conformance-action)) | [canimcp](https://github.com/blues/canimcp) |
 | --- | --- | --- | --- | --- |
-| Runs your server through real client products | Yes (Claude Code in this version) | No: it is its own client | No: protocol checks against a server | No: a static compatibility table |
+| Runs your server through real client products | Yes (Claude Code and Grok Build in this version) | No: it is its own client | No: protocol checks against a server | No: a static compatibility table |
 | Dated evidence per client version and OS | Yes | No | No | A table, not generated from your server |
 | Debug a server interactively | No | Yes | No | No |
 | Protocol conformance | No | Partly | Yes | No |
@@ -157,7 +158,7 @@ They solve different problems and work well together: use Inspector to debug and
 
 ## Limits
 
-- One real client in this version. A claim for any other client needs that client's recipe, tested on the real product.
+- Two real clients in this version: Claude Code and Grok Build (Grok Build on Windows only so far). A claim for any other client needs that client's recipe, tested on the real product.
 - `verified` is the handshake plus `tools/list`. It does not call a tool or test what a tool returns.
 - A client that needs a login or an interactive approval before it will start a server cannot be driven and will show `failed` or `started`, with a note.
 - macOS has its own workflows and badge because GitHub's free macOS runners are often not assigned at all. The Mac checks run in `macOS jobs` on every pull request, on release tags, weekly and by hand (not on pushes to `main`), on Intel and Apple silicon, and each job starts the real Claude Code client. The `macOS` workflow is the badge and the required check `macOS result`: it blocks a merge when a macOS job ran and failed, and it passes with a visible warning that names every job GitHub never gave a runner. A job cancelled with no runner and no step is a runner shortage, not a failing test; it says nothing about the code either way. The commits whose macOS jobs passed are named above.
