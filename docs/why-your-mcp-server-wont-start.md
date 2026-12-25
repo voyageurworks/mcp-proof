@@ -30,7 +30,7 @@ Each of these was reproduced with the real Claude Code 2.1.322 on Windows 11 on 
 | The command started and kept running but never spoke MCP | `Failed to connect — MCP server "<name>" connection timed out after 30000ms` |
 | The command printed a plain line of text to standard output, then kept running | `Failed to connect — MCP server "<name>" connection timed out after 30000ms` |
 
-So `CONNECTION_CLOSED` means the process was not there to talk to (it never started, or it ended), and "timed out" means a process was running but did not answer the handshake in time. The last row matters for authors: on standard output an MCP server may write only protocol messages; send logs to standard error. Two different causes share each message, so the message alone does not say which one you have; run the command by itself in a terminal first, and use mcp-proof to run it in the real client and record what happened.
+So `CONNECTION_CLOSED` means the process was not there to talk to (it never started, or it ended), and "timed out" means a process was running but did not answer the handshake in time. The last row does not prove that the line itself was the cause: our record of that test does not say whether the program went on to speak MCP, and a server that printed one line and then did speak MCP connected in Claude Code 2.1.330 (2026-11-22). Still, on standard output an MCP server may write only protocol messages; send logs to standard error. Two different causes share each message, so the message alone does not say which one you have; run the command by itself in a terminal first, and use mcp-proof to run it in the real client and record what happened.
 
 ## What Grok Build prints when an MCP server fails
 
