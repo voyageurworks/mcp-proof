@@ -62,7 +62,7 @@ It starts each client it finds in a throwaway home, makes the client run your se
 | `verified` | The log shows the handshake answered (`initialize` with `notifications/initialized` sent, or the newer `server/discover`) and `tools/list` answered. |
 | `started` | The handshake was answered but `tools/list` was not. |
 | `failed` | The server never completed the handshake, or the client could not be driven. |
-| `not-installed` | The client's command was not found, so nothing was run. If you just installed it, open a new terminal. |
+| `not-installed` | No working command for the client was found, so nothing was run. If you just installed it, open a new terminal. |
 
 The log keeps method names (and the process facts: could it start, its exit code, how long it ran), never parameters or tool output, so you can paste it into an issue or show it to an AI assistant. mcp-proof never installs a client and never touches your real client settings.
 

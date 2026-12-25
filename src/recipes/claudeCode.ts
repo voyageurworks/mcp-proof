@@ -34,7 +34,7 @@ export const claudeCode: Recipe = {
   id: "claude-code",
   name: "Claude Code",
   realHomePaths: [".claude", ".claude.json"],
-  installHint: "Install Claude Code from https://code.claude.com (the vendor's official instructions), then run mcp-proof again. Already installed? Open a new terminal: this one can't find the claude command.",
+  installHint: "Install Claude Code from https://code.claude.com (the vendor's official instructions), then run mcp-proof again. Already installed? Open a new terminal: this one can't find a working claude command.",
   async detect(env) {
     const result = await runProcess({ command: "claude", args: ["--version"] }, { env, cwd: process.cwd(), timeoutMs: 30_000 });
     if (!result.started || result.code !== 0) return { installed: false };
