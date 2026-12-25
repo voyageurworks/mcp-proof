@@ -81,6 +81,10 @@ describe("mcp-proof tools", () => {
     expect((await run("--compare", file, ...server({ pages: [[]] }))).err).toContain("was not written by");
   });
 
+  it("explains itself with --help", async () => {
+    expect(await run("--help")).toMatchObject({ code: 0, out: expect.stringContaining("--compare <file>") as string });
+  });
+
   it("does not hand the shell's variables to the server unless asked", () => {
     const parsed = parseTools(["--save", "f", "--env", "A", "--env", "B=2", "--", "x", "--save"], { A: "1", SECRET: "s" });
     expect(parsed).toMatchObject({ env: { A: "1", B: "2" }, server: { command: "x", args: ["--save"] } });

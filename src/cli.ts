@@ -9,7 +9,7 @@ import { RECIPES, recipeById } from "./recipes/index.js";
 import { runAll, VERSION } from "./run.js";
 import { nextHints, setupCommand, terminalAsk } from "./setup.js";
 import { renderNotes, renderSummary, renderTable } from "./table.js";
-import { toolsCommand } from "./tools.js";
+import { TOOLS_USAGE, toolsCommand } from "./tools.js";
 import { wrap } from "./wrap.js";
 
 export interface Io { out(text: string): void; err(text: string): void }
@@ -110,7 +110,7 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
   if (command === "--version" || command === "-v") { io.out(`${VERSION}\n`); return 0; }
   // `run --help` and the like print the usage. Anything after `--` belongs to the server, and setup has its own help.
   const own = rest.includes("--") ? rest.slice(0, rest.indexOf("--")) : rest;
-  if (command !== "setup" && command !== "wrap" && (own.includes("--help") || own.includes("-h"))) { io.out(USAGE); return 0; }
+  if (command !== "setup" && command !== "wrap" && (own.includes("--help") || own.includes("-h"))) { io.out(command === "tools" ? TOOLS_USAGE : USAGE); return 0; }
 
   if (command === "setup") {
     const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY) && !rest.includes("--help") && !rest.includes("--prompt");
