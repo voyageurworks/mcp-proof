@@ -94,7 +94,7 @@ New: delete_file, delete_directory
 Description changed: read_file, read_text_file, read_media_file, edit_file, list_directory, list_directory_with_sizes
 ```
 
-(Real output: the reference filesystem server, 2.4.2 compared with 2.5.0.) Exit codes: `0` saved or no change, `1` something changed, `2` it could not be checked. Only names are printed. It checks the instructions and the tools (description, inputs, title, hints, output); prompts, resources and a plain `additionalProperties` switch are not checked. The saved file holds the server's own words, so treat it as text from a stranger. It shows what a server says about itself, not what its code does, and a server could answer differently elsewhere.
+(Real output: the reference filesystem server, 2.4.2 compared with 2.5.0.) Exit codes: `0` saved or no change, `1` something changed, `2` it could not be checked. Only names are printed. It checks the instructions and the tools (description, inputs, title, hints, output); prompts, resources and a plain `additionalProperties` switch are not checked. The saved file holds the server's own words, so treat it as text from a stranger. It shows what a server says about itself, not what its code does, and a server could answer differently elsewhere. To be told every week, see [watch a server](docs/watch-a-server.md).
 
 ### JSON output
 
