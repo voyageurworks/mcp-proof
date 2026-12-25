@@ -1,6 +1,6 @@
 export interface ToolInfo { name: string; description?: string; inputSchema?: unknown; [field: string]: unknown }
 export interface ToolList { instructions: string | null; tools: ToolInfo[] }
-export interface ToolDiff { added: string[]; removed: string[]; description: string[]; inputText: string[]; inputShape: string[]; instructions: boolean; text: boolean }
+export interface ToolDiff { added: string[]; removed: string[]; description: string[]; inputText: string[]; inputShape: string[]; details: string[]; instructions: boolean; text: boolean }
 
 const isText = (key: string, value: unknown): boolean => (key === "description" || key === "title") && typeof value === "string";
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -26,7 +26,10 @@ function schemaShape(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([k, v]) => !isText(k, v) && k !== "$schema" && !(k === "additionalProperties" && typeof v === "boolean")).map(([k, v]) => [k, schemaShape(v)]));
 }
 
-/** What changed between two answers of the same server. `text` is true when words that the model reads are different. */
+/**
+ * What changed between two answers of the same server. Tool names must be unique in each. `details` is every other field of a tool
+ * (title, hints such as readOnlyHint, output schema). `text` is true when a description or the instructions are different.
+ */
 export function compareTools(before: ToolList, after: ToolList): ToolDiff {
   const a = new Map(before.tools.map(t => [t.name, t]));
   const b = new Map(after.tools.map(t => [t.name, t]));
@@ -38,6 +41,7 @@ export function compareTools(before: ToolList, after: ToolList): ToolDiff {
     description: differ(t => t.description ?? ""),
     inputText: differ(t => schemaTexts(t.inputSchema)),
     inputShape: differ(t => schemaShape(t.inputSchema)),
+    details: differ(({ name: _name, description: _description, inputSchema: _inputSchema, ...rest }) => rest),
     instructions: (before.instructions ?? "") !== (after.instructions ?? ""),
   };
   return { ...result, text: result.description.length > 0 || result.inputText.length > 0 || result.instructions };

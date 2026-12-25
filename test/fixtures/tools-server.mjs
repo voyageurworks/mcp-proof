@@ -1,4 +1,4 @@
-// A tiny MCP server for the `mcp-proof tools` tests. ANSWER holds JSON: { instructions, pages: [[tool, ...], ...] }, or { exit: true }, or { refuse: true }.
+// A tiny MCP server for the `mcp-proof tools` tests. ANSWER holds JSON: { instructions, pages: [[tool, ...], ...] }, or { exit: true }, or { refuse: true }. many: n adds n tools to the first page.
 import readline from "node:readline";
 
 const answer = JSON.parse(process.env.ANSWER);
@@ -10,6 +10,7 @@ readline.createInterface({ input: process.stdin }).on("line", line => {
   else if (method === "tools/list" && answer.refuse) send({ id, error: { code: -32601, message: "no" } });
   else if (method === "tools/list") {
     const page = Number(params?.cursor ?? 0);
-    send({ id, result: { tools: answer.pages[page], ...(page + 1 < answer.pages.length ? { nextCursor: String(page + 1) } : {}) } });
+    const extra = page === 0 ? Array.from({ length: answer.many ?? 0 }, (_, i) => ({ name: `t${i}` })) : [];
+    send({ id, result: { tools: [...answer.pages[page], ...extra], ...(page + 1 < answer.pages.length ? { nextCursor: String(page + 1) } : {}) } });
   }
 });

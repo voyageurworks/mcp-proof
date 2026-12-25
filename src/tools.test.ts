@@ -24,7 +24,7 @@ describe("mcp-proof tools", () => {
     expect(await run("--save", file, ...server(answer))).toMatchObject({ code: 0, err: "" });
     expect((JSON.parse(readFileSync(file, "utf8")) as { tools: { name: string }[] }).tools.map(t => t.name)).toEqual(["a", "b"]);
     const same = await run("--compare", file, ...server(answer));
-    expect(same).toMatchObject({ code: 0, out: "No change: 2 tools, same texts and inputs.\n" });
+    expect(same).toMatchObject({ code: 0, out: "No change: 2 tools, same instructions, descriptions, inputs and hints. Prompts and resources are not checked.\n" });
   });
 
   it("names what changed, exits 1, and never prints the server's words", async () => {
@@ -38,6 +38,30 @@ describe("mcp-proof tools", () => {
     expect(out).not.toMatch(/OBEY|IGNORE ALL|\u001b/);
     expect(readFileSync(file, "utf8")).toBe(before);
   });
+
+  it("reports a changed title, hint or output schema", async () => {
+    const file = path.join(temp(), "tools.json");
+    const one = (extra: object) => server({ pages: [[{ ...tool("a", "one"), ...extra }]] });
+    await run("--save", file, ...one({ annotations: { readOnlyHint: true } }));
+    for (const extra of [{ annotations: { readOnlyHint: false } }, { annotations: { readOnlyHint: true }, title: "New" }, { annotations: { readOnlyHint: true }, outputSchema: { type: "object" } }]) {
+      expect(await run("--compare", file, ...one(extra))).toMatchObject({ code: 1, out: expect.stringContaining("Other details changed (title, hints or output): a") as string });
+    }
+  });
+
+  it("refuses two tools with one name, and a list without end", async () => {
+    const file = path.join(temp(), "tools.json");
+    expect(await run("--save", file, ...server({ pages: [[tool("a", "EVIL")], [tool("a", "d")]] }))).toMatchObject({ code: 2, err: "mcp-proof: the server lists two tools with the same name.\n" });
+    expect(await run("--save", file, ...server({ pages: [[]], many: 200_000 }))).toMatchObject({ code: 2, err: "mcp-proof: the server lists more than 5000 tools.\n" });
+    expect(existsSync(file)).toBe(false);
+  });
+
+  it("does not wait for a program that the server left behind", async () => {
+    // The server starts a helper that shares its output, then exits. The helper ends by itself after 12 seconds.
+    const code = 'require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 12000)"], { stdio: ["ignore", "inherit", "ignore"], detached: true, windowsHide: true }).unref(); setTimeout(() => process.exit(0), 300)';
+    const started = Date.now();
+    expect((await run("--save", path.join(temp(), "t.json"), "--timeout", "5", "--", process.execPath, "-e", code)).code).toBe(2);
+    expect(Date.now() - started).toBeLessThan(11_000);
+  }, 20_000);
 
   it("exits 2 when it could not check, and saves nothing", async () => {
     const dir = temp();

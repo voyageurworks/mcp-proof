@@ -6,11 +6,12 @@ import readline from "node:readline";
 import type { Io } from "./cli.js";
 import { createHome } from "./home.js";
 import { platformLaunch, type Launch } from "./launch.js";
-import { killTree, trackChild } from "./proc.js";
+import { killAllChildren, killTree, trackChild } from "./proc.js";
 import { compareTools, type ToolInfo, type ToolList } from "./toolDiff.js";
 
 const SCHEMA = "mcp-proof-tools/1";
 const MAX_PAGES = 50;
+const MAX_TOOLS = 5000;
 
 export const TOOLS_USAGE = [
   "Usage:",
@@ -58,6 +59,12 @@ export function parseTools(argv: string[], environment: NodeJS.ProcessEnv): Tool
 /** Starts the server in a throwaway home, reads its instructions and its whole tool list, and stops it. No tool is called. */
 export async function readTools(server: Launch, options: { env: Record<string, string>; cwd: string; timeoutMs: number }, environment: NodeJS.ProcessEnv = process.env): Promise<ToolList> {
   const scratch = mkdtempSync(path.join(os.tmpdir(), "mcp-proof-"));
+  const clean = () => { try { rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a leftover temp folder is not a reason to fail */ } };
+  const stop = (code: number) => () => { killAllChildren(); clean(); process.exit(code); };
+  const onInterrupt = stop(130);
+  const onTerminate = stop(143);
+  process.once("SIGINT", onInterrupt);
+  process.once("SIGTERM", onTerminate);
   const home = createHome(scratch, options.env, environment);
   const real = platformLaunch(server);
   const child = spawn(real.command, real.args, { cwd: options.cwd, env: home.env, stdio: ["pipe", "pipe", "ignore"], windowsHide: true, windowsVerbatimArguments: real.verbatim === true, detached: process.platform !== "win32" });
@@ -90,7 +97,10 @@ export async function readTools(server: Launch, options: { env: Record<string, s
         }
         const tools = message.result.tools;
         if (!isToolArray(tools)) { reject(new Error("the server's tool list is not valid")); return; }
+        if (list.tools.length + tools.length > MAX_TOOLS) { reject(new Error(`the server lists more than ${MAX_TOOLS} tools`)); return; }
         list.tools.push(...tools);
+        // Two tools with one name cannot be compared, and one could hide a change in the other.
+        if (new Set(list.tools.map(t => t.name)).size < list.tools.length) { reject(new Error("the server lists two tools with the same name")); return; }
         const cursor = message.result.nextCursor;
         if (typeof cursor !== "string") resolve(list);
         else if (message.id >= MAX_PAGES) reject(new Error(`the server's tool list has more than ${MAX_PAGES} pages`));
@@ -101,8 +111,16 @@ export async function readTools(server: Launch, options: { env: Record<string, s
   } finally {
     clearTimeout(timer);
     killTree(child.pid);
-    await closed;
-    try { rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a leftover temp folder is not a reason to fail */ }
+    // A program the server started may still hold its output open; that must not keep this command waiting.
+    let grace: NodeJS.Timeout | undefined;
+    await Promise.race([closed, new Promise<void>(resolve => { grace = setTimeout(resolve, 3000); })]);
+    clearTimeout(grace);
+    child.stdout.destroy();
+    child.stdin.destroy();
+    child.unref();
+    clean();
+    process.off("SIGINT", onInterrupt);
+    process.off("SIGTERM", onTerminate);
   }
 }
 
@@ -112,6 +130,7 @@ function parseSaved(text: string): ToolList {
   let saved: { schema?: unknown; instructions?: unknown; tools?: unknown } | null;
   try { saved = JSON.parse(text) as typeof saved; } catch { throw new Error("the saved file is not valid JSON"); }
   if (saved?.schema !== SCHEMA || !isToolArray(saved.tools) || (saved.instructions !== null && typeof saved.instructions !== "string")) throw new Error("that file was not written by mcp-proof tools --save");
+  if (new Set(saved.tools.map(t => t.name)).size < saved.tools.length) throw new Error("the saved file lists two tools with the same name");
   return { instructions: saved.instructions, tools: saved.tools };
 }
 
@@ -136,10 +155,10 @@ export async function toolsCommand(argv: string[], io: Io, environment: NodeJS.P
       return 0;
     }
     const diff = compareTools(before, now);
-    const lines = ([["New", diff.added], ["Gone", diff.removed], ["Description changed", diff.description], ["Input descriptions changed", diff.inputText], ["Inputs changed", diff.inputShape]] as const)
+    const lines = ([["New", diff.added], ["Gone", diff.removed], ["Description changed", diff.description], ["Input descriptions changed", diff.inputText], ["Inputs changed", diff.inputShape], ["Other details changed (title, hints or output)", diff.details]] as const)
       .filter(([, names]) => names.length > 0).map(([label, names]) => `${label}: ${names.map(safe).join(", ")}`);
     if (diff.instructions) lines.push(`Server instructions changed: ${before.instructions?.length ?? 0} -> ${now.instructions?.length ?? 0} characters`);
-    if (lines.length === 0) { io.out(`No change: ${count(now.tools.length)}, same texts and inputs.\n`); return 0; }
+    if (lines.length === 0) { io.out(`No change: ${count(now.tools.length)}, same instructions, descriptions, inputs and hints. Prompts and resources are not checked.\n`); return 0; }
     io.out(`${lines.join("\n")}\n\nTo read the new words, save again to a second file and compare the two files.\n`);
     return 1;
   } catch (error) {

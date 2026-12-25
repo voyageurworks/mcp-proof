@@ -47,4 +47,18 @@ describe.skipIf(process.platform === "win32")("an interrupted run", () => {
     expect(gone).toBe(true);
     expect(readdirSync(scratch).filter(name => name.startsWith("mcp-proof-run-"))).toEqual([]);
   });
+
+  it("does the same for `tools`", async () => {
+    const scratch = mkdtempSync(path.join(TMP, "mcp-proof-sig-"));
+    const pidFile = path.join(scratch, "server.pid");
+    const code = `require("fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(function(){}, 1000)`;
+    const child = spawn(process.execPath, [MAIN, "tools", "--save", path.join(scratch, "tools.json"), "--timeout", "60", "--", process.execPath, "-e", code], { stdio: "ignore", env: { ...process.env, TMPDIR: scratch } });
+    const exited = new Promise<number | null>(resolve => child.on("close", resolve));
+    expect(await until(() => existsSync(pidFile), 20_000)).toBe(true);
+    const serverPid = Number(readFileSync(pidFile, "utf8"));
+    child.kill("SIGINT");
+    expect(await exited).toBe(130);
+    expect(await until(() => !alive(serverPid), 10_000)).toBe(true);
+    expect(readdirSync(scratch)).toEqual(["server.pid"]);
+  });
 });

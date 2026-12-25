@@ -28,7 +28,7 @@ describe("compareTools: what changed between two versions", () => {
   it("ignores the order of keys and of tools, and the schema dialect line", () => {
     const before = answer([tool("a", "x", { type: "object", required: ["q"] }), tool("b", "y")]);
     const after = answer([tool("b", "y"), { inputSchema: { $schema: "s", required: ["q"], type: "object" }, description: "x", name: "a" }]);
-    expect(compareTools(before, after)).toEqual({ added: [], removed: [], description: [], inputText: [], inputShape: [], instructions: false, text: false });
+    expect(compareTools(before, after)).toEqual({ added: [], removed: [], description: [], inputText: [], inputShape: [], details: [], instructions: false, text: false });
   });
 
   it("ignores a plain additionalProperties switch, but not a described one", () => {
