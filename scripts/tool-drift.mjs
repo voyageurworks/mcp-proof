@@ -29,7 +29,7 @@ export function spread(list, max) {
 }
 
 async function versionsOf(name, days, max) {
-  const doc = await (await fetch(`https://registry.npmjs.org/${name.replace("/", "%2f")}`)).json();
+  const doc = await (await fetch(`https://registry.npmjs.org/${name.replaceAll("/", "%2f")}`)).json();
   const since = Date.now() - days * 864e5;
   const all = Object.keys(doc.versions)
     .filter((v) => /^\d+\.\d+\.\d+$/.test(v) && !doc.versions[v].deprecated && Date.parse(doc.time[v]) >= since)
