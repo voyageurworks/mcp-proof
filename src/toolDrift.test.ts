@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { compareTools } from "./toolDiff.js";
 // @ts-expect-error: a plain ES module in scripts/, run by hand; tests are not type-checked in the build.
-import { compareTools, spread, step, summarize } from "../scripts/tool-drift.mjs";
+import { spread, step, summarize } from "../scripts/tool-drift.mjs";
 
 const tool = (name: string, description: string, inputSchema: object = { type: "object" }) => ({ name, description, inputSchema });
 const answer = (tools: object[], instructions: string | null = null) => ({ tools, instructions });
@@ -28,6 +29,12 @@ describe("compareTools: what changed between two versions", () => {
     const before = answer([tool("a", "x", { type: "object", required: ["q"] }), tool("b", "y")]);
     const after = answer([tool("b", "y"), { inputSchema: { $schema: "s", required: ["q"], type: "object" }, description: "x", name: "a" }]);
     expect(compareTools(before, after)).toEqual({ added: [], removed: [], description: [], inputText: [], inputShape: [], instructions: false, text: false });
+  });
+
+  it("ignores a plain additionalProperties switch, but not a described one", () => {
+    const schema = (additionalProperties?: unknown) => ({ type: "object", ...(additionalProperties === undefined ? {} : { additionalProperties }) });
+    expect(compareTools(answer([tool("a", "x", schema(false))]), answer([tool("a", "x", schema())]))).toMatchObject({ inputShape: [] });
+    expect(compareTools(answer([tool("a", "x", schema({ type: "string" }))]), answer([tool("a", "x", schema({ type: "number" }))]))).toMatchObject({ inputShape: ["a"] });
   });
 
   it("counts changed server instructions as text", () => {

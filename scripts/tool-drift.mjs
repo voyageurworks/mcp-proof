@@ -2,6 +2,7 @@
 // survey/servers.json for its tool list and compares them. Install scripts are off, no credentials are given, the server gets an
 // empty environment and a throwaway home, and no tool is ever called.
 //
+//   pnpm build
 //   node scripts/tool-drift.mjs collect --servers survey/servers.json --work <dir> --out <dir> [--days 190] [--max 6]
 //   node scripts/tool-drift.mjs compare --out <dir>
 //
@@ -12,44 +13,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { compareTools } from "../dist/toolDiff.js";
 import { resolveBin } from "./survey.mjs";
-
-const isText = (key, value) => (key === "description" || key === "title") && typeof value === "string";
-
-/** The same value with its object keys sorted, so that only real differences count. */
-const canon = (value) =>
-  JSON.stringify(value, (_key, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)) ?? "";
-
-/** Every description inside an input schema, with where it stands. */
-function schemaTexts(value, at = "") {
-  if (Array.isArray(value)) return value.flatMap((v, i) => schemaTexts(v, `${at}/${i}`));
-  if (!value || typeof value !== "object") return [];
-  return Object.entries(value).flatMap(([k, v]) => (isText(k, v) ? [`${at}/${k}=${v}`] : schemaTexts(v, `${at}/${k}`))).sort();
-}
-
-/** An input schema without its descriptions: names, types and which inputs are required. */
-function schemaShape(value) {
-  if (Array.isArray(value)) return value.map(schemaShape);
-  if (!value || typeof value !== "object") return value;
-  return Object.fromEntries(Object.entries(value).filter(([k, v]) => !isText(k, v) && k !== "$schema").map(([k, v]) => [k, schemaShape(v)]));
-}
-
-/** What changed between two answers of the same server. `text` is true when words that the model reads are different. */
-export function compareTools(before, after) {
-  const a = new Map(before.tools.map((t) => [t.name, t]));
-  const b = new Map(after.tools.map((t) => [t.name, t]));
-  const kept = [...a.keys()].filter((name) => b.has(name));
-  const differ = (pick) => kept.filter((name) => canon(pick(a.get(name))) !== canon(pick(b.get(name))));
-  const result = {
-    added: [...b.keys()].filter((name) => !a.has(name)),
-    removed: [...a.keys()].filter((name) => !b.has(name)),
-    description: differ((t) => t.description ?? ""),
-    inputText: differ((t) => schemaTexts(t.inputSchema)),
-    inputShape: differ((t) => schemaShape(t.inputSchema)),
-    instructions: (before.instructions ?? "") !== (after.instructions ?? ""),
-  };
-  return { ...result, text: result.description.length > 0 || result.inputText.length > 0 || result.instructions };
-}
 
 /** Which part of the version number moved: major, minor or patch. */
 export function step(from, to) {
