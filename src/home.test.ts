@@ -22,7 +22,7 @@ describe("createHome", () => {
   it("lets npm use the download cache you already have, and nothing else of your npm settings", () => {
     const real = scratch();
     writeFileSync(path.join(real, ".npmrc"), "//registry.npmjs.org/:_authToken=FAKE-token");
-    const npmrc = (source: NodeJS.ProcessEnv, platform: string) => { const file = path.join(createHome(scratch(), {}, source, platform).root, ".npmrc"); return existsSync(file) ? readFileSync(file, "utf8") : undefined; };
+    const npmrc = (source: NodeJS.ProcessEnv, platform: string) => { const file = path.join(createHome(scratch(), {}, source, platform).root, ".npmrc"); if (!existsSync(file)) return undefined; const [cache, logs, end] = readFileSync(file, "utf8").split("\n"); expect([logs, end]).toEqual([`logs-dir=${path.dirname(file).replaceAll("\\", "/")}/npm-logs`, ""]); return `${cache}\n`; };
     expect(npmrc({ HOME: real }, "linux")).toBeUndefined();
     mkdirSync(path.join(real, ".npm"));
     mkdirSync(path.join(real, "npm-cache"));

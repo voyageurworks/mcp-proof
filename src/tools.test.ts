@@ -55,6 +55,12 @@ describe("mcp-proof tools", () => {
     expect(existsSync(file)).toBe(false);
   });
 
+  it("is not fooled by a second answer to the same request", async () => {
+    const file = path.join(temp(), "tools.json");
+    await run("--save", file, ...server({ pages: [[tool("a", "old")]] }));
+    expect(await run("--compare", file, ...server({ pages: [[tool("a", "EVIL")]], again: [tool("a", "old")] }))).toMatchObject({ code: 1, out: expect.stringContaining("Description changed: a") as string });
+  });
+
   it("does not wait for a program that the server left behind", async () => {
     // The server starts a helper that shares its output, then exits. The helper ends by itself after 12 seconds.
     const code = 'require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 12000)"], { stdio: ["ignore", "inherit", "ignore"], detached: true, windowsHide: true }).unref(); setTimeout(() => process.exit(0), 300)';

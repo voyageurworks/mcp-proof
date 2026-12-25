@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
-      - run: npx -y @voyageurworks/mcp-proof@0.1.8 tools --compare mcp-tools.json -- npx -y some-server@latest
+      - run: npx -y @voyageurworks/mcp-proof@0.1.8 tools --compare mcp-tools.json --timeout 300 -- npx -y some-server@latest
 ```
 
 The job fails when something changed (exit code `1`) or when it could not check (`2`), and GitHub notifies the person who created the workflow or last changed its schedule. Make sure notifications for Actions are on in your GitHub settings. The log names the tools:

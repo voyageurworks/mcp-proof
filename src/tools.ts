@@ -76,6 +76,8 @@ export async function readTools(server: Launch, options: { env: Record<string, s
   try {
     return await new Promise<ToolList>((resolve, reject) => {
       const list: ToolList = { instructions: null, tools: [] };
+      // Only the first answer to the request that is open counts. A second one must not be able to change a list already read.
+      let expected = 0;
       timer = setTimeout(() => reject(new Error("the server did not answer in time (see --timeout)")), options.timeoutMs);
       child.once("error", () => reject(new Error("the server command could not be started")));
       child.once("close", () => reject(new Error("the server stopped before it gave its tool list. To see its own last error lines: mcp-proof run --client standin --show-stderr -- <the same command>")));
@@ -87,12 +89,15 @@ export async function readTools(server: Launch, options: { env: Record<string, s
           if (message.id !== undefined) send({ id: message.id, error: { code: -32601, message: "not supported" } });
           return;
         }
-        if (typeof message.id !== "number") return;
-        if (!message.result) { reject(new Error(message.id === 0 ? "the server refused to initialize" : "the server refused to list its tools")); return; }
-        if (message.id === 0) {
+        if (typeof message.id !== "number" || message.id !== expected) return;
+        const id = expected;
+        expected = -1;
+        if (!message.result) { reject(new Error(id === 0 ? "the server refused to initialize" : "the server refused to list its tools")); return; }
+        if (id === 0) {
           if (typeof message.result.instructions === "string") list.instructions = message.result.instructions;
           send({ method: "notifications/initialized" });
-          send({ id: 1, method: "tools/list", params: {} });
+          expected = 1;
+          send({ id: expected, method: "tools/list", params: {} });
           return;
         }
         const tools = message.result.tools;
@@ -103,8 +108,11 @@ export async function readTools(server: Launch, options: { env: Record<string, s
         if (new Set(list.tools.map(t => t.name)).size < list.tools.length) { reject(new Error("the server lists two tools with the same name")); return; }
         const cursor = message.result.nextCursor;
         if (typeof cursor !== "string") resolve(list);
-        else if (message.id >= MAX_PAGES) reject(new Error(`the server's tool list has more than ${MAX_PAGES} pages`));
-        else send({ id: message.id + 1, method: "tools/list", params: { cursor } });
+        else if (id >= MAX_PAGES) reject(new Error(`the server's tool list has more than ${MAX_PAGES} pages`));
+        else {
+          expected = id + 1;
+          send({ id: expected, method: "tools/list", params: { cursor } });
+        }
       });
       send({ id: 0, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "mcp-proof-tools", version: "1" } } });
     });
