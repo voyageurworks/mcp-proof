@@ -77,7 +77,8 @@ export async function readTools(server: Launch, options: { env: Record<string, s
     return await new Promise<ToolList>((resolve, reject) => {
       const list: ToolList = { instructions: null, tools: [] };
       // Only the first answer to the request that is open counts. A second one must not be able to change a list already read.
-      let expected = 0;
+      // Undefined while none is open: no id a server can send equals that.
+      let expected: number | undefined = 0;
       timer = setTimeout(() => reject(new Error("the server did not answer in time (see --timeout)")), options.timeoutMs);
       child.once("error", () => reject(new Error("the server command could not be started")));
       child.once("close", () => reject(new Error("the server stopped before it gave its tool list. To see its own last error lines: mcp-proof run --client standin --show-stderr -- <the same command>")));
@@ -90,8 +91,8 @@ export async function readTools(server: Launch, options: { env: Record<string, s
           return;
         }
         if (typeof message.id !== "number" || message.id !== expected) return;
-        const id = expected;
-        expected = -1;
+        const id = message.id;
+        expected = undefined;
         if (!message.result) { reject(new Error(id === 0 ? "the server refused to initialize" : "the server refused to list its tools")); return; }
         if (id === 0) {
           if (typeof message.result.instructions === "string") list.instructions = message.result.instructions;

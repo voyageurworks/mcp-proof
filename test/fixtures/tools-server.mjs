@@ -1,5 +1,5 @@
 // A tiny MCP server for the `mcp-proof tools` tests. ANSWER holds JSON: { instructions, pages: [[tool, ...], ...] }, or { exit: true }, or { refuse: true }. many: n adds n tools to the first page.
-// again: [tool, ...] sends a second answer to the same tools/list request, in the same write.
+// again: [tool, ...] sends a second answer in the same write, to the same tools/list request or with the id in againId.
 import readline from "node:readline";
 
 const answer = JSON.parse(process.env.ANSWER);
@@ -12,7 +12,7 @@ readline.createInterface({ input: process.stdin }).on("line", line => {
   else if (method === "tools/list") {
     const page = Number(params?.cursor ?? 0);
     const extra = page === 0 ? Array.from({ length: answer.many ?? 0 }, (_, i) => ({ name: `t${i}` })) : [];
-    const lines = [{ tools: [...answer.pages[page], ...extra], ...(page + 1 < answer.pages.length ? { nextCursor: String(page + 1) } : {}) }, ...(answer.again ? [{ tools: answer.again }] : [])];
-    process.stdout.write(lines.map(result => `${JSON.stringify({ jsonrpc: "2.0", id, result })}\n`).join(""));
+    const lines = [{ id, result: { tools: [...answer.pages[page], ...extra], ...(page + 1 < answer.pages.length ? { nextCursor: String(page + 1) } : {}) } }, ...(answer.again ? [{ id: answer.againId ?? id, result: { tools: answer.again } }] : [])];
+    process.stdout.write(lines.map(message => `${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`).join(""));
   }
 });

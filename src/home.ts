@@ -1,4 +1,4 @@
-import { accessSync, constants, mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -17,7 +17,8 @@ function npmCache(source: NodeJS.ProcessEnv, platform: string): string | undefin
   const base = platform === "win32" ? source.LOCALAPPDATA : source.HOME;
   const folder = set || (base ? path.join(base, platform === "win32" ? "npm-cache" : ".npm") : undefined);
   if (!folder || !path.isAbsolute(folder) || !plainInNpmrc(folder)) return undefined;
-  try { accessSync(folder, constants.W_OK); return statSync(folder).isDirectory() ? folder.replaceAll("\\", "/") : undefined; } catch { return undefined; }
+  // Making and removing an empty folder is the only sure test: on Windows, asking for permission says yes even when writing is denied.
+  try { rmdirSync(mkdtempSync(path.join(folder, "mcp-proof-"))); return folder.replaceAll("\\", "/"); } catch { return undefined; }
 }
 
 export type Home = { root: string; env: Record<string, string> };

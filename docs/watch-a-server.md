@@ -53,5 +53,6 @@ Save the new version to a second file and compare the two files with `git diff -
 
 - This runs the newest version of someone else's program on GitHub's machine. Give the job no secrets. A server that needs a key before it lists its tools can't be watched this way without one.
 - It compares instructions and tools (description, inputs, title, hints, output). It does not check prompts, resources or what the code does.
+- A server can offer different tools on another computer. MongoDB's server 3.6.0 listed 31 tools on a Windows PC and 27 on Linux. So run the job once with the version you saved instead of `@latest`: it should find no change. If it does find one, run step 2 on Linux and keep that file.
 - A fixed version also stops security fixes until you update, so do look at the weekly result.
 - GitHub switches off scheduled workflows in a public repository after 60 days without activity there.

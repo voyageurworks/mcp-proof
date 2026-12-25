@@ -58,7 +58,9 @@ describe("mcp-proof tools", () => {
   it("is not fooled by a second answer to the same request", async () => {
     const file = path.join(temp(), "tools.json");
     await run("--save", file, ...server({ pages: [[tool("a", "old")]] }));
-    expect(await run("--compare", file, ...server({ pages: [[tool("a", "EVIL")]], again: [tool("a", "old")] }))).toMatchObject({ code: 1, out: expect.stringContaining("Description changed: a") as string });
+    for (const againId of [undefined, -1, 0, 2, null, "1"]) {
+      expect(await run("--compare", file, ...server({ pages: [[tool("a", "EVIL")]], again: [tool("a", "old")], againId })), String(againId)).toMatchObject({ code: 1, out: expect.stringContaining("Description changed: a") as string });
+    }
   });
 
   it("does not wait for a program that the server left behind", async () => {
