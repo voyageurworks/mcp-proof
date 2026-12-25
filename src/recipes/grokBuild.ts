@@ -32,7 +32,7 @@ export const grokBuild: Recipe = {
   id: "grok-build",
   name: "Grok Build",
   realHomePaths: [".grok/config.toml"],
-  installHint: "Install Grok Build with xAI's official instructions (https://x.ai), then run mcp-proof again.",
+  installHint: "Install Grok Build with xAI's official instructions (https://x.ai), then run mcp-proof again. Already installed? Open a new terminal: this one can't find the grok command.",
   async detect(env) {
     const result = await runProcess({ command: "grok", args: ["--version"] }, { env, cwd: process.cwd(), timeoutMs: 30_000 });
     const version = result.started && result.code === 0 ? grokVersion(result.stdout) : undefined;

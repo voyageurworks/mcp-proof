@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomInt } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -76,9 +77,11 @@ export async function readTools(server: Launch, options: { env: Record<string, s
   try {
     return await new Promise<ToolList>((resolve, reject) => {
       const list: ToolList = { instructions: null, tools: [] };
-      // Only the first answer to the request that is open counts. A second one must not be able to change a list already read.
-      // Undefined while none is open: no id a server can send equals that.
-      let expected: number | undefined = 0;
+      // Only the first answer to the request that is open counts, so a server can't change a list already read, or have an answer
+      // ready before it is asked. The ids can't be guessed; `expected` is undefined while no request is open.
+      let expected: number | undefined;
+      let page = 0;
+      const ask = (method: string, params: object) => { expected = randomInt(1, 2 ** 31); send({ id: expected, method, params }); };
       timer = setTimeout(() => reject(new Error("the server did not answer in time (see --timeout)")), options.timeoutMs);
       child.once("error", () => reject(new Error("the server command could not be started")));
       child.once("close", () => reject(new Error("the server stopped before it gave its tool list. To see its own last error lines: mcp-proof run --client standin --show-stderr -- <the same command>")));
@@ -91,14 +94,13 @@ export async function readTools(server: Launch, options: { env: Record<string, s
           return;
         }
         if (typeof message.id !== "number" || message.id !== expected) return;
-        const id = message.id;
         expected = undefined;
-        if (!message.result) { reject(new Error(id === 0 ? "the server refused to initialize" : "the server refused to list its tools")); return; }
-        if (id === 0) {
+        if (!message.result) { reject(new Error(page === 0 ? "the server refused to initialize" : "the server refused to list its tools")); return; }
+        if (page === 0) {
           if (typeof message.result.instructions === "string") list.instructions = message.result.instructions;
           send({ method: "notifications/initialized" });
-          expected = 1;
-          send({ id: expected, method: "tools/list", params: {} });
+          page = 1;
+          ask("tools/list", {});
           return;
         }
         const tools = message.result.tools;
@@ -109,13 +111,13 @@ export async function readTools(server: Launch, options: { env: Record<string, s
         if (new Set(list.tools.map(t => t.name)).size < list.tools.length) { reject(new Error("the server lists two tools with the same name")); return; }
         const cursor = message.result.nextCursor;
         if (typeof cursor !== "string") resolve(list);
-        else if (id >= MAX_PAGES) reject(new Error(`the server's tool list has more than ${MAX_PAGES} pages`));
+        else if (page >= MAX_PAGES) reject(new Error(`the server's tool list has more than ${MAX_PAGES} pages`));
         else {
-          expected = id + 1;
-          send({ id: expected, method: "tools/list", params: { cursor } });
+          page++;
+          ask("tools/list", { cursor });
         }
       });
-      send({ id: 0, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "mcp-proof-tools", version: "1" } } });
+      ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "mcp-proof-tools", version: "1" } });
     });
   } finally {
     clearTimeout(timer);

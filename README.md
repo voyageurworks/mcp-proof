@@ -47,7 +47,7 @@ mcp-proof stand-in client  verified built-in
 | `verified` | The client started the server. The log shows the handshake answered (`initialize` with `notifications/initialized` sent, or the newer `server/discover`) and `tools/list` answered. |
 | `started` | The client started the server and the handshake was answered, but `tools/list` was not. |
 | `failed` | The client ran, but the server never completed the handshake (`initialize` or `server/discover`), or the client could not be driven. |
-| `not-installed` | The client is not on this machine, so nothing was run. mcp-proof prints where to install it by hand. |
+| `not-installed` | The client's command was not found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. |
 
 `read` and `documented` exist in the file format for claims that did not start a server; mcp-proof itself never produces them.
 

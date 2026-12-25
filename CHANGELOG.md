@@ -2,6 +2,7 @@
 
 ## 0.1.8 (2026-12-24)
 
+- A client that was installed while your terminal was open is reported as `not-installed`, because the terminal can't find its command yet. The message now says to open a new terminal.
 - **`run --show-stderr`**: when a server does not verify, print the last lines it wrote to standard error. Clients usually hide them, and they often name the real cause (a missing key, a wrong path). Shown in the terminal only, never in `compat.json` or `--json`; `--env` values are replaced and your home folder is shortened to `~`.
 - When the server's program could not be started at all, the reason is now always said, also for the stand-in client.
 - The stand-in client no longer passes the server's raw error output on to your terminal or CI log. Use `--show-stderr` to see a cleaned copy.

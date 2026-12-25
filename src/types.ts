@@ -4,7 +4,7 @@ import type { Launch } from "./launch.js";
 /**
  * What a run proves. `verified`: the client started the server and the log shows initialize answered, initialized, and tools/list answered.
  * `started`: initialize was answered but tools/list was not. `failed`: the client ran but the server never completed initialize.
- * `not-installed`: the client is not on this machine, nothing was run. `read` and `documented` are the older labels for recipes that
+ * `not-installed`: the client's command was not found, nothing was run. `read` and `documented` are the older labels for recipes that
  * cannot start servers or were not run; this version of mcp-proof does not produce them itself.
  */
 export type Label = "verified" | "started" | "failed" | "not-installed" | "read" | "documented";
