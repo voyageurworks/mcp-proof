@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-24)
 
-- **`run --show-stderr`**: when a server does not verify, print the last lines it wrote to standard error. Clients usually hide them, and they often name the real cause (a missing key, a wrong path). Shown in the terminal only, never in `compat.json` or `--json`; `--env` values are replaced.
+- A client that was installed while your terminal was open is reported as `not-installed`, because the terminal can't find its command yet. The message now says to open a new terminal.
+- **`run --show-stderr`**: when a server does not verify, print the last lines it wrote to standard error. Clients usually hide them, and they often name the real cause (a missing key, a wrong path). Shown in the terminal only, never in `compat.json` or `--json`; `--env` values are replaced and your home folder is shortened to `~`.
+- When the server's program could not be started at all, the reason is now always said, also for the stand-in client.
 - The stand-in client no longer passes the server's raw error output on to your terminal or CI log. Use `--show-stderr` to see a cleaned copy.
 - An `--env` value that contains another one is now replaced whole in notes.
 - `docs/why-your-mcp-server-wont-start.md` has a table of what Grok Build prints for each kind of failure, reproduced with the real client.
@@ -10,6 +12,11 @@
 - **A second real client: Grok Build** (`--client grok-build`). mcp-proof adds the server with `grok mcp add` in a throwaway home and lets `grok mcp list-tools` start it. Checked with Grok Build 2.0.25 on Windows 11 on 2026-12-24; no login is needed. If you have Grok Build installed, a plain `mcp-proof run` now tests it too, and a server that does not verify there makes the exit code 1; `--client claude-code` keeps the old behaviour.
 - **A hint for Python servers.** When a server started with `uv` or `uvx` exits before the handshake, the reason now also says that uv may have picked a Python newer than the server's packages support, and how to test that (`--python 3.13`). The [troubleshooting page](docs/why-your-mcp-server-wont-start.md) has this case and one more: a server that downloads something before it connects.
 - **`--help` works after a command.** `mcp-proof run --help` printed "Unknown option --help"; it now prints the usage. A `--help` after `--` still goes to your server.
+- **`mcp-proof tools`**: `--save <file>` keeps what a server tells the model (its instructions, tools and inputs), `--compare <file>` names the tools that are new, gone or changed after an update, and says when the instructions changed. Prompts and resources are not checked. [A weekly GitHub workflow](docs/watch-a-server.md) is ready to copy. It starts the server in a throwaway home and calls no tool. The server's own words are saved, never printed.
+- The troubleshooting page names two libraries that print to standard output by themselves (dotenv 17, kotlin-logging 8) and adds one more cause: a server that answers only after its input is closed.
+- **`npx` servers start much faster on a second run.** The throwaway home hid npm's download cache, so every run downloaded the server again, and the advice to run it once first did not help. A slow download could even make a working server show `failed`. The home now points npm at the cache you already have; nothing else of your npm settings is used, and npm's log files stay in the throwaway home. On one server a run went from 54 to 9 seconds.
+- `scripts/tool-drift.mjs` (in the repository, not in the package): compares what published versions of an MCP server tell the model.
+- The npm description and keywords now use the words people search for when a server does not connect.
 - CI only: a macOS job that never got a runner no longer turns the `macOS` workflow red. The Mac checks run in `macOS jobs`; `macOS result` still fails when a job ran and failed, and otherwise names every job that never got a runner in the job summary and a warning.
 
 ## 0.1.7 (2026-12-08)

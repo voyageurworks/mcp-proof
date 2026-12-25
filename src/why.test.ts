@@ -86,29 +86,38 @@ describe("explainFailure", () => {
 });
 
 /** Runs the real wrapper around a command and returns the log text, so the log lines are tested for real. */
-function wrapLog(server: string[], stdin: "end" | "hold"): Promise<string> {
+function wrapLog(server: string[], stdin: "ended" | "hold"): Promise<string> {
   const dir = mkdtempSync(path.join(process.env.MCP_PROOF_TEST_TMP ?? os.tmpdir(), "mcp-proof-why-"));
   const log = path.join(dir, "proof.log");
   return new Promise(resolve => {
     const child = spawn(process.execPath, [MAIN, "wrap", "--log", log, "--", ...server], { stdio: ["pipe", "ignore", "ignore"] });
     const finish = () => { try { resolve(readFileSync(log, "utf8")); } catch { resolve(""); } };
     child.on("close", finish);
-    if (stdin === "end") child.stdin.end();
-    else setTimeout(() => { child.kill(); }, 1500);
+    if (stdin === "hold") { setTimeout(() => { child.kill(); }, 1500); return; }
+    // "ended": the client stays connected until the wrapper has noted how the process ended, however slow the computer is.
+    const began = Date.now();
+    const look = setInterval(() => {
+      let text = "";
+      try { text = readFileSync(log, "utf8"); } catch { /* not there yet */ }
+      const seen = parseProcess(text);
+      if (!seen.exit && !seen.spawnError && Date.now() - began < 15_000) return;
+      clearInterval(look);
+      child.kill();
+    }, 50);
   });
 }
 
 describe("the wrapper records what the server process did (names, codes and times only)", () => {
   it("records an exit by itself, with its code, while the client was still connected", async () => {
-    const text = await wrapLog([process.execPath, "-e", "process.exit(3)"], "hold");
+    const text = await wrapLog([process.execPath, "-e", "process.exit(3)"], "ended");
     expect(parseProcess(text).exit).toMatchObject({ code: 3, clientClosed: false });
-  });
+  }, 20_000);
   it("records a start error for a command that does not exist", async () => {
-    const text = await wrapLog(["mcp-proof-no-such-command-xyz"], "hold");
+    const text = await wrapLog(["mcp-proof-no-such-command-xyz"], "ended");
     const seen = parseProcess(text);
     // On Windows the command runs through cmd, which exits with a code instead of failing to spawn.
     expect(seen.spawnError === "ENOENT" || (seen.exit?.code ?? 0) !== 0).toBe(true);
-  });
+  }, 20_000);
   it("records nothing about an exit for a server that keeps running until the client kills the wrapper", async () => {
     const text = await wrapLog([process.execPath, "-e", "setInterval(()=>{},1000)"], "hold");
     expect(parseProcess(text).exit).toBeUndefined();

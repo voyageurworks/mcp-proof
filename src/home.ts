@@ -1,9 +1,25 @@
-import { mkdirSync, mkdtempSync, readdirSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 /** Environment variables a client may keep. Everything else, above all anything that looks like a login, is dropped. */
 const KEEP = new Set(["path", "systemroot", "comspec", "pathext", "windir", "temp", "tmp", "tmpdir", "lang", "lc_all", "term", "no_color", "http_proxy", "https_proxy", "no_proxy", "node_extra_ca_certs", "systemdrive", "processor_architecture", "number_of_processors", "os"]);
+
+/** False for a path with a character that means something in an .npmrc file. */
+const plainInNpmrc = (folder: string): boolean => !/[;#$"'=\r\n]/.test(folder);
+
+/**
+ * Where npm keeps its downloads for the person running this: an `npm_config_cache` variable, else npm's default place. Undefined
+ * when there is no such folder, when it can't be written to, or when its name holds a character that means something in an .npmrc file.
+ */
+function npmCache(source: NodeJS.ProcessEnv, platform: string): string | undefined {
+  const set = Object.entries(source).find(([name]) => name.toLowerCase() === "npm_config_cache")?.[1];
+  const base = platform === "win32" ? source.LOCALAPPDATA : source.HOME;
+  const folder = set || (base ? path.join(base, platform === "win32" ? "npm-cache" : ".npm") : undefined);
+  if (!folder || !path.isAbsolute(folder) || !plainInNpmrc(folder)) return undefined;
+  // Making and removing an empty folder is the only sure test: on Windows, asking for permission says yes even when writing is denied.
+  try { rmdirSync(mkdtempSync(path.join(folder, "mcp-proof-"))); return folder.replaceAll("\\", "/"); } catch { return undefined; }
+}
 
 export type Home = { root: string; env: Record<string, string> };
 
@@ -30,6 +46,11 @@ export function createHome(scratchRoot: string, extra: Record<string, string> = 
     env.HOMEDRIVE = parsed.root.replace(/[\/]+$/, "");
     env.HOMEPATH = root.slice(parsed.root.length - 1);
   }
+  // Without this every `npx` server would be downloaded again on every run. A file and not a variable, because some clients pass only
+  // a few variables on to a server. No login in your own .npmrc comes along, and
+  // npm's log files, which hold the server's arguments, stay in this home. (Not logs-max=0: npm then deletes the logs you have.)
+  const cache = npmCache(source, platform);
+  if (cache && plainInNpmrc(root)) writeFileSync(path.join(root, ".npmrc"), `cache=${cache}\nlogs-dir=${root.replaceAll("\\", "/")}/npm-logs\n`);
   Object.assign(env, extra);
   return { root, env };
 }

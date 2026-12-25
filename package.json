@@ -1,7 +1,7 @@
 {
   "name": "@voyageurworks/mcp-proof",
-  "version": "0.1.7",
-  "description": "Prove an MCP server starts in real clients: runs it through each client in a throwaway home and records dated, labelled evidence.",
+  "version": "0.1.8",
+  "description": "Test that an MCP server starts in real clients (Claude Code, Grok Build): find out why it fails to connect, and record dated, labelled evidence.",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/voyageurworks/mcp-proof.git" },
   "homepage": "https://github.com/voyageurworks/mcp-proof#readme",
@@ -11,7 +11,7 @@
   "bin": { "mcp-proof": "dist/main.js" },
   "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "docs", "action.yml"],
   "engines": { "node": ">=22" },
-  "keywords": ["mcp", "model-context-protocol", "compatibility", "testing", "claude-code", "grok-build", "ci"],
+  "keywords": ["mcp", "mcp-server", "mcp-testing", "mcp-client", "model-context-protocol", "test", "testing", "debugging", "compatibility", "claude-code", "grok-build", "github-action", "cli", "ci"],
   "scripts": {
     "build": "tsc -p .",
     "check": "tsc -p . --noEmit",

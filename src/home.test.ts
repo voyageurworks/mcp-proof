@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, utimesSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,6 +18,21 @@ describe("createHome", () => {
   });
   it("keeps a variable the caller asks for by name", () => {
     expect(createHome(scratch(), { CHOSEN: "yes" }, {}, "linux").env.CHOSEN).toBe("yes");
+  });
+  it("lets npm use the download cache you already have, and nothing else of your npm settings", () => {
+    const real = scratch();
+    writeFileSync(path.join(real, ".npmrc"), "//registry.npmjs.org/:_authToken=FAKE-token");
+    const npmrc = (source: NodeJS.ProcessEnv, platform: string) => { const file = path.join(createHome(scratch(), {}, source, platform).root, ".npmrc"); if (!existsSync(file)) return undefined; const [cache, logs, end] = readFileSync(file, "utf8").split("\n"); expect([logs, end]).toEqual([`logs-dir=${path.dirname(file).replaceAll("\\", "/")}/npm-logs`, ""]); return `${cache}\n`; };
+    expect(npmrc({ HOME: real }, "linux")).toBeUndefined();
+    mkdirSync(path.join(real, ".npm"));
+    mkdirSync(path.join(real, "npm-cache"));
+    const slashes = real.replaceAll("\\", "/");
+    expect(npmrc({ HOME: real }, "linux")).toBe(`cache=${slashes}/.npm\n`);
+    expect(npmrc({ LOCALAPPDATA: real }, "win32")).toBe(`cache=${slashes}/npm-cache\n`);
+    expect(npmrc({ HOME: real, npm_config_cache: path.join(real, "npm-cache") }, "linux")).toBe(`cache=${slashes}/npm-cache\n`);
+    const odd = path.join(real, "a;b");
+    mkdirSync(odd);
+    expect(npmrc({ npm_config_cache: odd }, "linux")).toBeUndefined();
   });
   it("sets the drive variables on Windows", () => {
     const home = createHome(scratch(), {}, {}, "win32");

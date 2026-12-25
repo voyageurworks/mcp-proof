@@ -16,14 +16,15 @@ npx -y @voyageurworks/mcp-proof run -- npx -y your-mcp-server
 
 You need Node 22 or newer. mcp-proof starts each client it finds in a fresh throwaway home folder, tells the client to run your server, watches the conversation, and records what actually happened. It never installs a client and never touches your real client settings.
 
-**Your server shows `Failed to connect`, `CONNECTION_CLOSED` or `connection timed out after 30000ms`?** Run the command above: the result says whether the server never started, exited early, or ran without answering. The common causes, each with a check, are in [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md).
+**Your server shows `Failed to connect`, `CONNECTION_CLOSED` or `connection timed out after 30000ms`?** Run the command above: the result says whether the server never started, exited early, or ran without answering. Add `--show-stderr` before the `--` to also see the server's own last error lines, which clients hide. The common causes, each with a check, are in [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md).
 
 ## What it looks like
 
-A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.1.7, 2026-12-24):
+A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.1.8, 2026-12-24):
 
 ```text
 Claude Code                verified 2.1.358
+Grok Build                 verified 2.0.25
 mcp-proof stand-in client  verified built-in
 ```
 
@@ -32,6 +33,7 @@ mcp-proof stand-in client  verified built-in
 | Client | Version | System | Handshake | Result | Date |
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | 2.1.358 | win32 x64, Node 24.22.3 | server/discover, initialize | verified | 2026-12-24 |
+| Grok Build | 2.0.25 | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-24 |
 | mcp-proof stand-in client (stand-in, not a real product) | built-in | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-24 |
 
 ## Why
@@ -45,7 +47,7 @@ mcp-proof stand-in client  verified built-in
 | `verified` | The client started the server. The log shows the handshake answered (`initialize` with `notifications/initialized` sent, or the newer `server/discover`) and `tools/list` answered. |
 | `started` | The client started the server and the handshake was answered, but `tools/list` was not. |
 | `failed` | The client ran, but the server never completed the handshake (`initialize` or `server/discover`), or the client could not be driven. |
-| `not-installed` | The client is not on this machine, so nothing was run. mcp-proof prints where to install it by hand. |
+| `not-installed` | No working command for the client was found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. |
 
 `read` and `documented` exist in the file format for claims that did not start a server; mcp-proof itself never produces them.
 
@@ -70,6 +72,8 @@ After every `run` it also says, on the error stream, what to do next. The most c
 ```sh
 mcp-proof run [options] -- <server command> [args...]
 mcp-proof clients                    # which clients are installed here
+mcp-proof tools --save tools.json -- <server command>      # keep what the server tells the model
+mcp-proof tools --compare tools.json -- <server command>   # after an update: what is new, gone or reworded?
 mcp-proof table compat.json          # Markdown table
 mcp-proof badge compat.json --out badges
 mcp-proof validate compat.json
@@ -80,6 +84,17 @@ Options for `run`: `--client <id>` (repeatable; default every client), `--env NA
 **Stuck on `failed`?** Clients usually show only "connection closed". Add `--show-stderr` and mcp-proof prints the last lines your server wrote to standard error, for example a missing setting. They are shown in your terminal only and never enter the record. Your home folder is shortened to `~`. The values you gave with `--env` (three characters or longer) are hidden when they appear exactly as given, not when the server encodes them, and a server can print other secrets, so read the lines before you share them.
 
 Exit codes: `0` every client that ran was verified (and at least one ran), `1` a client ran but did not verify or a client you named is missing, `2` a usage problem.
+
+### Did an update change what the server tells the model?
+
+A server's tool descriptions and instructions are read by the AI model, and they can change with any update. `tools --save` keeps them in a file; `tools --compare` starts the server again and lists what changed:
+
+```
+New: delete_file, delete_directory
+Description changed: read_file, read_text_file, read_media_file, edit_file, list_directory, list_directory_with_sizes
+```
+
+(Real output: the reference filesystem server, 2.4.2 compared with 2.5.0.) Exit codes: `0` saved or no change, `1` something changed, `2` it could not be checked. Only names are printed. It checks the instructions and the tools (description, inputs, title, hints, output); prompts, resources and a plain `additionalProperties` switch are not checked. The saved file holds the server's own words, so treat it as text from a stranger. It shows what a server says about itself, not what its code does, and a server could answer differently elsewhere. To be told every week, see [watch a server](docs/watch-a-server.md).
 
 ### JSON output
 
@@ -138,12 +153,13 @@ What was run and what was not is on [the plugin page](docs/claude-code-plugin.md
 
 ## What it records, and what it never does
 
+- **`tools --save` is the exception.** It writes the server's own instructions, tool names and descriptions into the file you name, because that is its purpose. The points below are about `run`.
 - **The log holds method names only.** For every message it stores the direction, the kind (request, notification, response, error), the method name and a small integer that pairs a request with its answer (the id the client chose, which may be any string or number, is never written). Parameters, results, tool names, tool output and every other field are dropped before anything is written, so a log or `compat.json` can be shown to anyone, including an AI assistant. It also records what the server process itself did, so a failure can say why: whether the command could be started (a short error code such as ENOENT), its exit code and how long it ran. No output, text or path is recorded.
 - **Server error output is read only when you ask.** With `--show-stderr` it is copied to a file in the throwaway home (the end of it, up to about 512 KB), the last lines are shown in your terminal, and the file is deleted with the home (unless you also pass `--keep`). Without the option mcp-proof does not read it.
 - **Credentials do not reach the client.** The client's environment is built from an allow-list (path, temp folder, proxy settings, locale). Anything that looks like a login (`*KEY*`, `*TOKEN*`, `*SECRET*`, `ANTHROPIC_*` and so on) is not passed on. A variable your server needs is given with `--env`; only its name is recorded, and its value is also scrubbed from notes. The value does have to reach the client, so it is written into the client's config inside the throwaway home; that home is deleted when the run ends, but a home you keep with `--keep` (or one left by a run that was killed) holds those values until you delete it.
 - **Your command line is scrubbed.** Arguments that follow a flag like `--api-key`, `NAME=value` pairs with a sensitive name, long random-looking words and passwords inside URLs are replaced with `<redacted>` in the record.
 - **No private paths.** Throwaway paths are shown as `<home>`; nothing from your real home appears.
-- **No installs, no network of its own.** mcp-proof never downloads or installs a client. It makes no network calls itself (your server and the client may).
+- **No installs, no network of its own.** mcp-proof never downloads or installs a client. It makes no network calls itself (your server and the client may). A server started with `npx` uses your real npm download cache and adds to it, as it does in your client.
 - **Real-home check.** For clients with a known settings folder it compares that folder before and after the run (for Grok Build, only its `config.toml`) and records `unchanged` or `changed`. If a copy of that client was already running, `changed` can be a false alarm; mcp-proof says so in the notes.
 
 ## Next to similar tools

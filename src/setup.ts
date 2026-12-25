@@ -102,7 +102,7 @@ export function nextHints(labels: string[], options: { out?: string; server: str
   const has = (label: string) => labels.includes(label);
   const ran = labels.filter((label) => label !== "not-installed");
   const hints: string[] = [];
-  if (ran.length === 0) hints.push("No client was found on this computer, so nothing ran. Install one yourself (mcp-proof never installs a client); `mcp-proof clients` says which are supported and how.");
+  if (ran.length === 0) hints.push("No client was found, so nothing ran. If you just installed one, open a new terminal; if not, install one yourself (mcp-proof never does); `mcp-proof clients` says which are supported and how.");
   if (has("verified")) hints.push(options.out ? `Paste ${options.out}/table.md into your README (and the badges from ${options.out}/badges/). The date is part of the evidence.` : "Add --out proof to write a README-ready table, badges and compat.json.");
   if (has("failed") || has("started")) {
     hints.push("A client did not verify: the reasons are listed above under Why it did not verify. If your server is started with npx or another downloader, run it once yourself first so the download is cached (a cold download can take longer than the client waits), then run again; --timeout 180 gives more time, --show-stderr shows the server's own last error lines, and --keep keeps the throwaway home to look at.");

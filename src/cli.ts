@@ -9,6 +9,7 @@ import { RECIPES, recipeById } from "./recipes/index.js";
 import { runAll, VERSION } from "./run.js";
 import { nextHints, setupCommand, terminalAsk } from "./setup.js";
 import { renderNotes, renderSummary, renderTable } from "./table.js";
+import { TOOLS_USAGE, toolsCommand } from "./tools.js";
 import { wrap } from "./wrap.js";
 
 export interface Io { out(text: string): void; err(text: string): void }
@@ -21,6 +22,7 @@ const USAGE = [
   "  mcp-proof run [options] -- <server command> [args...]",
   "  mcp-proof run [options] --server \"<server command line>\"",
   "  mcp-proof clients                       list clients and whether each is installed",
+  "  mcp-proof tools --save|--compare <file> -- <server command>   save what a server tells the model, or compare it with a saved file",
   "  mcp-proof table <compat.json>           print a README-ready Markdown table",
   "  mcp-proof badge <compat.json> --out <dir>   write static SVG badges and Shields endpoint JSON",
   "  mcp-proof validate <compat.json>        check a compat.json file",
@@ -108,7 +110,7 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
   if (command === "--version" || command === "-v") { io.out(`${VERSION}\n`); return 0; }
   // `run --help` and the like print the usage. Anything after `--` belongs to the server, and setup has its own help.
   const own = rest.includes("--") ? rest.slice(0, rest.indexOf("--")) : rest;
-  if (command !== "setup" && command !== "wrap" && (own.includes("--help") || own.includes("-h"))) { io.out(USAGE); return 0; }
+  if (command !== "setup" && command !== "wrap" && (own.includes("--help") || own.includes("-h"))) { io.out(command === "tools" ? TOOLS_USAGE : USAGE); return 0; }
 
   if (command === "setup") {
     const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY) && !rest.includes("--help") && !rest.includes("--prompt");
@@ -119,6 +121,8 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
       terminal?.close();
     }
   }
+
+  if (command === "tools") return toolsCommand(rest, io, environment);
 
   if (command === "wrap") {
     const dash = rest.indexOf("--");
