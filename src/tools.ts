@@ -78,7 +78,7 @@ export async function readTools(server: Launch, options: { env: Record<string, s
       const list: ToolList = { instructions: null, tools: [] };
       timer = setTimeout(() => reject(new Error("the server did not answer in time (see --timeout)")), options.timeoutMs);
       child.once("error", () => reject(new Error("the server command could not be started")));
-      child.once("close", () => reject(new Error("the server stopped before it gave its tool list")));
+      child.once("close", () => reject(new Error("the server stopped before it gave its tool list. To see its own last error lines: mcp-proof run --client standin --show-stderr -- <the same command>")));
       readline.createInterface({ input: child.stdout }).on("line", line => {
         let message: { id?: unknown; method?: unknown; result?: Record<string, unknown> };
         try { message = JSON.parse(line) as typeof message; } catch { return; }

@@ -66,7 +66,7 @@ describe("mcp-proof tools", () => {
   it("exits 2 when it could not check, and saves nothing", async () => {
     const dir = temp();
     const file = path.join(dir, "tools.json");
-    expect(await run("--save", file, ...server({ exit: true }))).toMatchObject({ code: 2, err: "mcp-proof: the server stopped before it gave its tool list.\n" });
+    expect(await run("--save", file, ...server({ exit: true }))).toMatchObject({ code: 2, err: expect.stringContaining("the server stopped before it gave its tool list. To see its own last error lines: mcp-proof run") as string });
     expect(await run("--save", file, ...server({ refuse: true }))).toMatchObject({ code: 2, err: "mcp-proof: the server refused to list its tools.\n" });
     expect((await run("--save", file, "--", path.join(dir, "no-such-program.exe"))).code).toBe(2);
     expect(existsSync(file)).toBe(false);
