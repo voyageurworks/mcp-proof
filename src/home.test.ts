@@ -38,6 +38,10 @@ describe("createHome", () => {
     const home = createHome(scratch(), {}, {}, "win32");
     expect(home.env.HOMEPATH).toBeDefined();
   });
+  it("tells cmd.exe on Windows not to look in the current folder for a program", () => {
+    expect(createHome(scratch(), {}, {}, "win32").env.NoDefaultCurrentDirectoryInExePath).toBe("1");
+    expect(createHome(scratch(), {}, {}, "linux").env.NoDefaultCurrentDirectoryInExePath).toBeUndefined();
+  });
   it("makes a different folder every time", () => {
     const root = scratch();
     expect(createHome(root, {}, {}).root).not.toBe(createHome(root, {}, {}).root);

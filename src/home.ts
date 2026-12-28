@@ -45,6 +45,8 @@ export function createHome(scratchRoot: string, extra: Record<string, string> = 
     const parsed = path.win32.parse(root);
     env.HOMEDRIVE = parsed.root.replace(/[\/]+$/, "");
     env.HOMEPATH = root.slice(parsed.root.length - 1);
+    // cmd.exe looks in the current folder before PATH, so a claude.cmd or npx.cmd lying there would run instead of the real one.
+    env.NoDefaultCurrentDirectoryInExePath = "1";
   }
   // Without this every `npx` server would be downloaded again on every run. A file and not a variable, because some clients pass only
   // a few variables on to a server. No login in your own .npmrc comes along, and

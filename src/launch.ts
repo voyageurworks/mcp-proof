@@ -30,12 +30,19 @@ const CMD_SPECIAL = /[\s&|<>^%()!"]/;
 
 /**
  * Quote one word for cmd.exe. A word with a space or one of & | < > ^ % ( ) ! " is wrapped in double quotes (inner quotes
- * doubled), which makes every one of those literal except %NAME%, which cmd still expands. Without this an argument such as
- * `a&b` would be read by cmd.exe as two commands.
+ * doubled), which makes every one of those literal except %. Without this an argument such as `a&b` would be read by cmd.exe
+ * as two commands.
+ *
+ * cmd.exe puts in the value of %NAME% before it looks at quotes, so a value with a quote and an & would run a second command.
+ * Each % therefore stands outside the quotes as ^%, with a quote right after it: cmd.exe then looks for a variable whose name
+ * starts with a quote, finds none, and leaves the % as text. A backslash before a quote is doubled, because the program that is
+ * started would read \" as a quote that belongs to the text.
  */
 export function quoteForCmd(word: string): string {
   if (word === "") return '""';
-  return CMD_SPECIAL.test(word) ? `"${word.replace(/"/g, '""')}"` : word;
+  if (!CMD_SPECIAL.test(word)) return word;
+  const inner = word.replace(/(\\*)(["%]|$)/g, (_, slashes: string, next: string) => slashes + slashes + (next === "%" ? '"^%"' : next === "" ? "" : '""'));
+  return `"${inner}"`;
 }
 
 /**
