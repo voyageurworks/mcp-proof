@@ -20,7 +20,7 @@ You need Node 22 or newer. mcp-proof starts each client it finds in a fresh thro
 
 ## What it looks like
 
-A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.1.8, 2026-12-24):
+A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.2.0, 2026-12-28):
 
 ```text
 Claude Code                verified 2.1.358
@@ -32,9 +32,9 @@ mcp-proof stand-in client  verified built-in
 
 | Client | Version | System | Handshake | Result | Date |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | 2.1.358 | win32 x64, Node 24.22.3 | server/discover, initialize | verified | 2026-12-24 |
-| Grok Build | 2.0.25 | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-24 |
-| mcp-proof stand-in client (stand-in, not a real product) | built-in | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-24 |
+| Claude Code | 2.1.358 | win32 x64, Node 24.22.3 | server/discover, initialize | verified | 2026-12-28 |
+| Grok Build | 2.0.25 | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-28 |
+| mcp-proof stand-in client (stand-in, not a real product) | built-in | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-28 |
 
 ## Why
 
@@ -55,8 +55,8 @@ mcp-proof stand-in client  verified built-in
 
 | Client | How it is driven | Checked |
 | --- | --- | --- |
-| Claude Code | `claude mcp add` then `claude mcp list` in a throwaway home (`CLAUDE_CONFIG_DIR` and all home variables redirected). Claude Code's health check starts the server and sends `initialize`, `notifications/initialized` and `tools/list`; Claude Code 2.1.322 first tries `server/discover` and skips `initialize` when the server answers it. No login is needed. | Claude Code 2.1.358, by hand on Windows 11 on 2026-12-24 (a server that answers `server/discover`); Claude Code 2.1.322, by hand on Windows 11 on 2026-11-11 (a server that answers `server/discover` and one that does not); Claude Code 2.1.317, by hand on Windows 11 and in GitHub Actions on Ubuntu and Windows runners (installed from its official npm package), and on macOS in the same way on the release commit `2dd6e91` (the `v0.1.0` tag) and on `33f90fa`, 2026-11-03. |
-| Grok Build | `grok mcp add` then `grok mcp list-tools` in a throwaway home. Grok Build starts the server and sends `initialize`, `notifications/initialized` and `tools/list`. No login is needed. | Grok Build 2.0.25, by hand on Windows 11 on 2026-12-24 (a server that works, one that needs 38 seconds to answer, one that exits, one that stays silent and a mistyped program name). Not run on macOS or Linux yet. |
+| Claude Code | `claude mcp add` then `claude mcp list` in a throwaway home (`CLAUDE_CONFIG_DIR` and all home variables redirected). Claude Code's health check starts the server and sends `initialize`, `notifications/initialized` and `tools/list`; Claude Code 2.1.322 first tries `server/discover` and skips `initialize` when the server answers it. No login is needed. | Claude Code 2.1.358, by hand on Windows 11 on 2026-12-28 with the packed 0.2.0 (the run shown above: `server/discover` first, then `initialize`); Claude Code 2.1.322, by hand on Windows 11 on 2026-11-11 (a server that answers `server/discover` and one that does not); Claude Code 2.1.317, by hand on Windows 11 and in GitHub Actions on Ubuntu and Windows runners (installed from its official npm package), and on macOS in the same way on the release commit `2dd6e91` (the `v0.1.0` tag) and on `33f90fa`, 2026-11-03. |
+| Grok Build | `grok mcp add` then `grok mcp list-tools` in a throwaway home. Grok Build starts the server and sends `initialize`, `notifications/initialized` and `tools/list`. No login is needed. | Grok Build 2.0.25, by hand on Windows 11 on 2026-12-28 with the packed 0.2.0 (the run shown above), and on 2026-12-24 with a build from before the last changes (a server that works, one that needs 38 seconds to answer, one that exits, one that stays silent and a mistyped program name). Not run on macOS or Linux yet. |
 | Built-in stand-in | A minimal client inside mcp-proof: `initialize`, `notifications/initialized`, `tools/list`. It is **not a real client product** and is labelled that way everywhere. | GitHub Actions on Ubuntu and Windows with Node 22 and 24 (the `CI` badge), on macOS in a separate workflow (the `macOS` badge; passed on the release commit `2dd6e91` and on `33f90fa`), and by hand on Windows 11 and on Ubuntu under WSL. A timeout or Ctrl-C stops the server and removes the throwaway folders (tested on Linux and macOS in CI). |
 
 More clients are added as recipes, each tested against the real client before it is listed. mcp-proof does not claim support for a client it has not run.
@@ -84,6 +84,8 @@ Options for `run`: `--client <id>` (repeatable; default every client), `--env NA
 **Stuck on `failed`?** Clients usually show only "connection closed". Add `--show-stderr` and mcp-proof prints the last lines your server wrote to standard error, for example a missing setting. They are shown in your terminal only and never enter the record. Your home folder is shortened to `~`. The values you gave with `--env` (three characters or longer) are hidden when they appear exactly as given, not when the server encodes them, and a server can print other secrets, so read the lines before you share them.
 
 Exit codes: `0` every client that ran was verified (and at least one ran), `1` a client ran but did not verify or a client you named is missing, `2` a usage problem.
+
+**Coming from 0.1.x?** Since 0.2.0 a `run` without `--client` also tests Grok Build when it is installed, so a server that does not verify there now makes the exit code `1`. In a script, name the clients you want to rely on, for example `--client claude-code`.
 
 ### Did an update change what the server tells the model?
 

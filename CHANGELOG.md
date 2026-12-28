@@ -1,7 +1,11 @@
 # Changelog
 
-## 0.1.8 (2026-12-24)
+## 0.2.0 (2026-12-28)
 
+**Read this before you update: a script that passed with 0.1.7 can fail with 0.2.0.** `mcp-proof run` without `--client` now also tests Grok Build when it is installed, and the exit code is 1 when any client that ran does not verify. So a server that works in Claude Code and not in Grok Build passed before and fails now. To test only what 0.1.7 tested, name the clients: `--client claude-code --client standin` (a client you name must be installed, or the exit code is also 1). The GitHub Action has `clients: claude-code standin` for this. The Action runs the newest 0.x by default; set its `version` input to `0.1.7` to stay on the old one. Labels and `compat.json` (schema 1) are unchanged.
+
+- **Windows: a program in the current folder is no longer started by accident.** Windows looks in the current folder before `PATH`, so a `claude.cmd`, `npx.cmd` or `cmd.exe` lying there would run instead of the real one. mcp-proof now sets `NoDefaultCurrentDirectoryInExePath=1` for itself and for everything it starts. If your server is a program in the current folder, write `.\server.cmd` instead of `server.cmd`.
+- **Windows: `%NAME%` in an argument now reaches the server as text.** `cmd.exe` replaced it with the variable's value, and a value with a quote and an `&` could run a second command. A backslash at the end of an argument with a space (`"C:\my dir\"`) now arrives whole too.
 - A client that was installed while your terminal was open is reported as `not-installed`, because the terminal can't find its command yet. The message now says to open a new terminal.
 - **`run --show-stderr`**: when a server does not verify, print the last lines it wrote to standard error. Clients usually hide them, and they often name the real cause (a missing key, a wrong path). Shown in the terminal only, never in `compat.json` or `--json`; `--env` values are replaced and your home folder is shortened to `~`.
 - When the server's program could not be started at all, the reason is now always said, also for the stand-in client.
@@ -9,7 +13,7 @@
 - An `--env` value that contains another one is now replaced whole in notes.
 - `docs/why-your-mcp-server-wont-start.md` has a table of what Grok Build prints for each kind of failure, reproduced with the real client.
 - A second dated survey: the same twelve well-known MCP servers, started in Grok Build on Windows (`survey/2026-12-grok-build`). `scripts/survey.mjs` takes `--client grok-build`.
-- **A second real client: Grok Build** (`--client grok-build`). mcp-proof adds the server with `grok mcp add` in a throwaway home and lets `grok mcp list-tools` start it. Checked with Grok Build 2.0.25 on Windows 11 on 2026-12-24; no login is needed. If you have Grok Build installed, a plain `mcp-proof run` now tests it too, and a server that does not verify there makes the exit code 1; `--client claude-code` keeps the old behaviour.
+- **A second real client: Grok Build** (`--client grok-build`). mcp-proof adds the server with `grok mcp add` in a throwaway home and lets `grok mcp list-tools` start it. Checked with Grok Build 2.0.25 on Windows 11 on 2026-12-24; no login is needed. If you have Grok Build installed, a plain `mcp-proof run` now tests it too; see the note at the top of this version.
 - **A hint for Python servers.** When a server started with `uv` or `uvx` exits before the handshake, the reason now also says that uv may have picked a Python newer than the server's packages support, and how to test that (`--python 3.13`). The [troubleshooting page](docs/why-your-mcp-server-wont-start.md) has this case and one more: a server that downloads something before it connects.
 - **`--help` works after a command.** `mcp-proof run --help` printed "Unknown option --help"; it now prints the usage. A `--help` after `--` still goes to your server.
 - **`mcp-proof tools`**: `--save <file>` keeps what a server tells the model (its instructions, tools and inputs), `--compare <file>` names the tools that are new, gone or changed after an update, and says when the instructions changed. Prompts and resources are not checked. [A weekly GitHub workflow](docs/watch-a-server.md) is ready to copy. It starts the server in a throwaway home and calls no tool. The server's own words are saved, never printed.

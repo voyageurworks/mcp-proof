@@ -1,6 +1,6 @@
 {
   "name": "@voyageurworks/mcp-proof",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "description": "Test that an MCP server starts in real clients (Claude Code, Grok Build): find out why it fails to connect, and record dated, labelled evidence.",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/voyageurworks/mcp-proof.git" },

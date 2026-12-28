@@ -11,7 +11,7 @@
 
 ## The wrapper and Windows
 
-On Windows, npm-style commands (`npx`, `npm`, `pnpm`, `yarn`) and any bare command name are `.cmd` shims that Node cannot start directly, so mcp-proof runs them through `cmd /c`. Some clients have to do the same; Claude Code 2.1.322 on Windows 11 started both a bare `npx` and `cmd /c npx` (checked 2026-11-11). If the wrapped server exits, the wrapper exits too, so the client sees a disconnect and not a hang.
+On Windows, npm-style commands (`npx`, `npm`, `pnpm`, `yarn`) and any bare command name are `.cmd` shims that Node cannot start directly, so mcp-proof runs them through `cmd /c`. Arguments are quoted so that `cmd` reads none of them as a second command and replaces no `%NAME%` in them. mcp-proof also sets `NoDefaultCurrentDirectoryInExePath=1`, so Windows does not start a `claude.cmd` or `npx.cmd` that happens to lie in the current folder; a server that does lie there needs `.\server.cmd`. Some clients have to do the same; Claude Code 2.1.322 on Windows 11 started both a bare `npx` and `cmd /c npx` (checked 2026-11-11). If the wrapped server exits, the wrapper exits too, so the client sees a disconnect and not a hang.
 
 ## compat.json (schema 1)
 
