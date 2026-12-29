@@ -1,10 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createHome } from "./home.js";
+import { createHome, leftBehind, removeFolder } from "./home.js";
 import { parseCompat, validate } from "./compat.js";
 import { renderBadges } from "./badge.js";
-import { parseLaunch, type Launch } from "./launch.js";
+import { LineBreakError, parseLaunch, platformLaunch, type Launch } from "./launch.js";
+import { redactArgs } from "./redact.js";
 import { RECIPES, recipeById } from "./recipes/index.js";
 import { runAll, VERSION } from "./run.js";
 import { nextHints, setupCommand, terminalAsk } from "./setup.js";
@@ -37,7 +38,7 @@ const USAGE = [
   "  --cwd <dir>       the server's working folder (default: the current folder); clients always run in a throwaway home",
   "  --scratch <dir>   where throwaway homes are made (default: the system temp folder)",
   "  --show-stderr     when a server does not verify, show the last lines it wrote to standard error, here in the terminal only (never in the record). Exact --env values are hidden; other secrets a server prints are not",
-  "  --keep            keep the throwaway homes. A kept home holds the --env values you passed, in the client's own config, and with --show-stderr the server's error output; delete it yourself when done",
+  "  --keep            keep the throwaway homes. A kept home holds the --env values and server arguments you passed, in the client's own config, and with --show-stderr the server's error output; delete it yourself when done",
   "",
   "Exit codes: 0 every client that ran was verified (and at least one ran), 1 a client ran but did not verify or a client you named is missing, 2 usage problem.",
   "mcp-proof never installs a client and never reads your real client settings. Logs hold method names only.",
@@ -76,7 +77,7 @@ function parseRun(argv: string[], io: Io, environment: NodeJS.ProcessEnv): RunAr
       } else if (flag === "--json") args.json = true;
       else if (flag === "--keep") args.keep = true;
       else if (flag === "--show-stderr") args.showStderr = true;
-      else throw new Error(`Unknown option ${flag}.`);
+      else throw new Error(`Unknown option ${redactArgs([flag])[0]}.`);
     } catch (error) {
       io.err(`mcp-proof: ${(error as Error).message}\n`);
       return null;
@@ -87,6 +88,7 @@ function parseRun(argv: string[], io: Io, environment: NodeJS.ProcessEnv): RunAr
     if (serverText !== undefined) args.server = parseLaunch(serverText);
     else if (trailing.length > 0) args.server = { command: trailing[0]!, args: trailing.slice(1) };
     else throw new Error("Say which server to check, for example: mcp-proof run -- npx -y your-mcp-server (or run mcp-proof setup for a guided first run).");
+    platformLaunch(args.server); // Says now, and not once per client, that the server can't be started like this.
   } catch (error) {
     io.err(`mcp-proof: ${(error as Error).message}\n`);
     return null;
@@ -133,7 +135,13 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
       io.err("Usage: mcp-proof wrap --log <file> [--cwd <dir>] -- <server command> [args...]\n");
       return 2;
     }
-    return wrap(rest[logAt + 1]!, { command: rest[dash + 1]!, args: rest.slice(dash + 2) }, cwdAt >= 0 && cwdAt < dash ? rest[cwdAt + 1] : undefined, stderrAt >= 0 && stderrAt < dash ? rest[stderrAt + 1] : undefined);
+    try {
+      return await wrap(rest[logAt + 1]!, { command: rest[dash + 1]!, args: rest.slice(dash + 2) }, cwdAt >= 0 && cwdAt < dash ? rest[cwdAt + 1] : undefined, stderrAt >= 0 && stderrAt < dash ? rest[stderrAt + 1] : undefined);
+    } catch (error) {
+      if (!(error instanceof LineBreakError)) throw error;
+      io.err(`mcp-proof: ${error.message}.\n`);
+      return 2;
+    }
   }
 
   if (command === "clients") {
@@ -145,7 +153,7 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
       const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined }));
       lines.push(`${recipe.id.padEnd(12)} ${found.installed ? `installed${found.version ? ` ${found.version}` : ""}` : `not installed. ${recipe.installHint}`}`);
     }
-    rmSync(scratch, { recursive: true, force: true });
+    if (!removeFolder(scratch)) io.err(`${leftBehind(scratch)}\n`);
     io.out(`${lines.join("\n")}\n`);
     return 0;
   }

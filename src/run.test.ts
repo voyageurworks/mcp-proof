@@ -1,10 +1,14 @@
-import { existsSync, mkdtempSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { renderBadges } from "./badge.js";
 import { validate } from "./compat.js";
 import { standin } from "./recipes/standin.js";
 import { runAll } from "./run.js";
+import { renderNotes, renderSummary, renderTable } from "./table.js";
 import type { Recipe } from "./types.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -62,6 +66,50 @@ describe("runAll with the stand-in client", () => {
     expect(record.server.args[1]).toBe("--api-key");
     expect(record.server.args[2]).toBe("<redacted>");
   });
+});
+
+describe("no secret and no user name in anything that is written or printed", () => {
+  it("holds for the record, the table, the badges, the summary and the notes", async () => {
+    const dsn = "postgres://user:FAKEpw@private-host/db";
+    const args = ["C:\\Users\\someone\\srv.mjs", "/home/someone/srv.mjs", "--dsn2", dsn, "--header", "Authorization: Bearer FAKEheader", "--pat", "FAKEpat", "--token=FAKEtoken", "https://h/?token=FAKEparam", "https://user:FAKEuser@h/", "-y", "@scope/pkg@1.2.3"];
+    // A client that repeats the whole server entry in its own error, far enough along that a cut would fall inside a value.
+    const chatty: Recipe = { id: "chatty", name: "Chatty", realHomePaths: [], installHint: "", detect: async () => ({ installed: true, version: "1.0.0" }), run: async context => ({ commands: [`chatty add ${context.wrapped.args.join(" ")}`], exitCode: 1, timedOut: false, notes: [`could not add: ${context.wrapped.args.slice(-args.length).join(" ")}`] }) };
+    const record = await runAll({ server: { command: "C:\\Users\\someone\\bin\\npx.cmd", args }, recipes: [chatty], serverEnv: { MYDSN: dsn }, timeoutMs: 5_000, scratchRoot: scratch(), self: SELF });
+    const everything = [JSON.stringify(record), renderTable(record), renderSummary(record), ...renderNotes(record), ...renderBadges(record).map(file => file.content)].join("\n");
+    expect(everything).not.toMatch(/FAKE|someone|private-host/);
+    expect(record.server.args.slice(-2)).toEqual(["-y", "@scope/pkg@1.2.3"]);
+    expect(record.server.args.slice(0, 4)).toEqual(["~\\srv.mjs", "~/srv.mjs", "--dsn2", "<redacted>"]);
+  });
+});
+
+// Windows does not delete a folder that is the current folder of a running program.
+describe.skipIf(process.platform !== "win32")("a server that leaves a program running in the throwaway home", () => {
+  const run = (lives: number) => {
+    const root = scratch();
+    const pidFile = path.join(root, "pid.txt");
+    const left = `const c=require("node:child_process").spawn(process.execPath,["-e","setTimeout(()=>{},${lives})"],{cwd:require("node:os").homedir(),stdio:"ignore",detached:true,windowsHide:true});require("node:fs").writeFileSync(${JSON.stringify(pidFile)},String(c.pid));c.unref();import(${JSON.stringify(pathToFileURL(FIXTURE).href)})`;
+    const out = path.join(root, "proof");
+    const result = spawnSync(process.execPath, [SELF, "run", "--client", "standin", "--scratch", path.join(root, "s"), "--out", out, "--", process.execPath, "-e", left], { encoding: "utf8" });
+    return { result, out, root, stop: () => { try { process.kill(Number(readFileSync(pidFile, "utf8"))); } catch { /* gone */ } } };
+  };
+  it("keeps the result and the exit code, and names the folder that stays behind", () => {
+    const { result, out, root, stop } = run(60_000);
+    try {
+      expect(result.stderr).not.toMatch(/\n\s+at /);
+      expect(result.status).toBe(0);
+      expect(JSON.parse(readFileSync(path.join(out, "compat.json"), "utf8")).results[0].label).toBe("verified");
+      const [left] = readdirSync(path.join(root, "s"));
+      expect(result.stderr.split("\n").filter(line => line.includes(path.join(root, "s", left!)) && line.includes("--env"))).toHaveLength(1);
+    } finally { stop(); }
+  }, 60_000);
+  it("waits for a program that ends soon, and says nothing", () => {
+    const { result, root, stop } = run(2_500);
+    try {
+      expect(result.status).toBe(0);
+      expect(readdirSync(path.join(root, "s"))).toEqual([]);
+      expect(result.stderr).not.toContain("Could not delete");
+    } finally { stop(); }
+  }, 60_000);
 });
 
 describe("runAll with a missing client", () => {

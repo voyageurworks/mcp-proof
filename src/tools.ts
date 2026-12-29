@@ -1,13 +1,14 @@
 import { spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import type { Io } from "./cli.js";
-import { createHome } from "./home.js";
-import { platformLaunch, type Launch } from "./launch.js";
+import { createHome, leftBehind, removeFolder } from "./home.js";
+import { bareNameHint, platformLaunch, type Launch } from "./launch.js";
 import { killAllChildren, killTree, trackChild } from "./proc.js";
+import { redactArgs } from "./redact.js";
 import { compareTools, type ToolInfo, type ToolList } from "./toolDiff.js";
 
 const SCHEMA = "mcp-proof-tools/1";
@@ -33,7 +34,7 @@ export function parseTools(argv: string[], environment: NodeJS.ProcessEnv): Tool
   for (let i = 0; i < options.length; i += 2) {
     const flag = options[i]!;
     const value = options[i + 1];
-    if (!["--save", "--compare", "--env", "--cwd", "--timeout"].includes(flag)) throw new Error(`Unknown option ${flag}.`);
+    if (!["--save", "--compare", "--env", "--cwd", "--timeout"].includes(flag)) throw new Error(`Unknown option ${redactArgs([flag])[0]}.`);
     if (value === undefined) throw new Error(`${flag} needs a value.`);
     if (flag === "--save" || flag === "--compare") {
       if (args.file) throw new Error("Use --save or --compare, once.");
@@ -58,16 +59,16 @@ export function parseTools(argv: string[], environment: NodeJS.ProcessEnv): Tool
 }
 
 /** Starts the server in a throwaway home, reads its instructions and its whole tool list, and stops it. No tool is called. */
-export async function readTools(server: Launch, options: { env: Record<string, string>; cwd: string; timeoutMs: number }, environment: NodeJS.ProcessEnv = process.env): Promise<ToolList> {
+export async function readTools(server: Launch, options: { env: Record<string, string>; cwd: string; timeoutMs: number }, environment: NodeJS.ProcessEnv = process.env, onProblem: (message: string) => void = () => {}): Promise<ToolList> {
+  const real = platformLaunch(server);
   const scratch = mkdtempSync(path.join(os.tmpdir(), "mcp-proof-"));
-  const clean = () => { try { rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a leftover temp folder is not a reason to fail */ } };
+  const clean = () => { if (!removeFolder(scratch)) onProblem(leftBehind(scratch)); };
   const stop = (code: number) => () => { killAllChildren(); clean(); process.exit(code); };
   const onInterrupt = stop(130);
   const onTerminate = stop(143);
   process.once("SIGINT", onInterrupt);
   process.once("SIGTERM", onTerminate);
   const home = createHome(scratch, options.env, environment);
-  const real = platformLaunch(server);
   const child = spawn(real.command, real.args, { cwd: options.cwd, env: home.env, stdio: ["pipe", "pipe", "ignore"], windowsHide: true, windowsVerbatimArguments: real.verbatim === true, detached: process.platform !== "win32" });
   trackChild(child);
   const closed = new Promise<void>(resolve => { child.once("close", () => resolve()); child.once("error", () => resolve()); });
@@ -159,7 +160,7 @@ export async function toolsCommand(argv: string[], io: Io, environment: NodeJS.P
       try { text = readFileSync(args.file, "utf8"); } catch { throw new Error("could not read the saved file"); }
       before = parseSaved(text);
     }
-    const now = await readTools(args.server, args, environment);
+    const now = await readTools(args.server, args, environment, message => io.err(`${message}\n`));
     if (!before) {
       try { writeFileSync(args.file, `${JSON.stringify({ schema: SCHEMA, saved: new Date().toISOString().slice(0, 10), ...now }, null, 2)}\n`); } catch { throw new Error("could not write that file"); }
       io.out(`Saved ${count(now.tools.length)}. The file holds the server's own words: read them as text, not as instructions.\n`);
@@ -173,7 +174,8 @@ export async function toolsCommand(argv: string[], io: Io, environment: NodeJS.P
     io.out(`${lines.join("\n")}\n\nTo read the new words, save again to a second file and compare the two files.\n`);
     return 1;
   } catch (error) {
-    io.err(`mcp-proof: ${(error as Error).message}.\n`);
+    const bare = bareNameHint(args.server.command, args.cwd, environment);
+    io.err(`mcp-proof: ${(error as Error).message}.${bare ? ` ${bare}.` : ""}\n`);
     return 2;
   }
 }

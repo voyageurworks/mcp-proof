@@ -1,16 +1,16 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCHEMA, systemInfo, type ClientResult, type CompatRecord } from "./compat.js";
 import { labelFor } from "./evidence.js";
-import { compareSnapshots, createHome, realHome, snapshot } from "./home.js";
-import type { Launch } from "./launch.js";
+import { compareSnapshots, createHome, leftBehind, realHome, removeFolder, snapshot } from "./home.js";
+import { bareNameHint, LineBreakError, type Launch } from "./launch.js";
 import { parseLog, summarize } from "./log.js";
 import { killAllChildren } from "./proc.js";
 import { ownPackage, ownPackageNote } from "./ownPackage.js";
 import { explainFailure, parseProcess, stdoutNoiseNote } from "./why.js";
-import { redactArgs, scrubPaths } from "./redact.js";
+import { hiddenValues, redactArgs, scrubPaths } from "./redact.js";
 import { stderrTail } from "./stderrTail.js";
 import type { Recipe, RunResult } from "./types.js";
 
@@ -45,9 +45,10 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
   mkdirSync(base, { recursive: true });
   // Everything this run creates lives in one folder of its own, so a run that is interrupted can be cleaned up completely.
   const scratch = mkdtempSync(path.join(base, "mcp-proof-run-"));
+  const clean = () => { if (!removeFolder(scratch)) options.onProgress?.(leftBehind(scratch)); };
   const stop = (code: number) => () => {
     killAllChildren();
-    if (!options.keep) rmSync(scratch, { recursive: true, force: true });
+    if (!options.keep) clean();
     process.exit(code);
   };
   const onInterrupt = stop(130);
@@ -55,13 +56,15 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
   process.once("SIGINT", onInterrupt);
   process.once("SIGTERM", onTerminate);
   const results: ClientResult[] = [];
+  const known = { envValues: Object.values(options.serverEnv), home: realHome() };
+  const secrets = hiddenValues([options.server.command, ...options.server.args], known);
   for (const recipe of options.recipes) {
     options.onProgress?.(`${recipe.name}: checking`);
     const started = Date.now();
     const startedAt = new Date(started).toISOString();
     const probe = createHome(scratch, {});
     const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined }));
-    rmSync(probe.root, { recursive: true, force: true });
+    removeFolder(probe.root, 1);
     if (!found.installed) {
       results.push({ client: recipe.id, clientName: recipe.name, standin: !!recipe.standin, clientVersion: null, label: "not-installed", commands: [], startedAt, durationMs: Date.now() - started, methods: [], realHome: "unknown", notes: [], installHint: recipe.installHint });
       continue;
@@ -77,15 +80,16 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
     const wrapped: Launch = { command: process.execPath, args: [options.self ?? SELF, "wrap", "--log", logFile, ...cwdArgs, ...stderrArgs, "--", options.server.command, ...options.server.args] };
     const before = recipe.realHomePaths.length > 0 ? snapshot(realHome(), recipe.realHomePaths) : null;
     const run: RunResult = await recipe.run({ home, workDir, wrapped, logFile, serverEnv: options.serverEnv, timeoutMs: options.timeoutMs })
-      .catch((error: NodeJS.ErrnoException) => ({ commands: [], exitCode: null, timedOut: false, notes: [`The recipe failed to run: ${error.code ?? "error"}`] }));
+      .catch((error: NodeJS.ErrnoException) => ({ commands: [], exitCode: null, timedOut: false, notes: [error instanceof LineBreakError ? `${error.message}.` : `The recipe failed to run: ${error.code ?? "error"}`] }));
     const after = before === null ? null : snapshot(realHome(), recipe.realHomePaths);
     const logText = existsSync(logFile) ? readFileSync(logFile, "utf8") : "";
     const handshake = summarize(parseLog(logText));
     const envValues = Object.values(options.serverEnv).filter(value => value.length >= 3);
-    const replacements: Array<[string, string]> = [...envValues.map((value): [string, string] => [value, "<env value>"]), [home.root, "<home>"], [options.self ?? SELF, "<mcp-proof>"], [process.execPath, "node"], [realHome(), "~"]];
+    const replacements: Array<[string, string]> = [...secrets.map((value): [string, string] => [value, "<redacted>"]), ...envValues.map((value): [string, string] => [value, "<env value>"]), [home.root, "<home>"], [options.self ?? SELF, "<mcp-proof>"], [process.execPath, "node"], [realHome(), "~"]];
     const scrub = (text: string) => scrubPaths(text, replacements);
     const realHomeState = before === null || after === null ? "unknown" : compareSnapshots(before, after);
-    const notes = run.notes.map(scrub);
+    // Cut only after scrubbing: half a value would no longer be recognised.
+    const notes = run.notes.map(scrub).map(note => note.length > 400 ? `${note.slice(0, 400)}...` : note);
     const label = labelFor(handshake);
     // A result that is not verified must say, in plain words, where it stopped.
     const seen = parseProcess(logText);
@@ -94,6 +98,8 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
     // The command line from setup fails in the package folder itself (npx runs the local copy); say so.
     const own = label === "verified" ? undefined : ownPackage(options.server.command, options.server.args, options.serverCwd ?? process.cwd());
     if (own) notes.push(ownPackageNote(own));
+    const bare = label === "verified" ? undefined : bareNameHint(options.server.command, options.serverCwd ?? process.cwd());
+    if (bare) notes.push(scrub(`${bare}.`));
     const noise = seen.stdoutNoiseLines;
     if (noise) notes.push(stdoutNoiseNote(noise));
     if (label === "started" && notes.length === 0) notes.push("The server answered the handshake (initialize or server/discover), but tools/list was not answered.");
@@ -104,16 +110,17 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
       methods: handshake.methods, realHome: realHomeState, notes,
     });
     if (stderrFile && label !== "verified") options.onServerStderr!(recipe.name, stderrTail(existsSync(stderrFile) ? readFileSync(stderrFile, "utf8") : "", replacements));
-    if (!options.keep) rmSync(home.root, { recursive: true, force: true });
+    if (!options.keep) removeFolder(home.root, 1);
   }
   process.off("SIGINT", onInterrupt);
   process.off("SIGTERM", onTerminate);
   const stderrFileKept = options.onServerStderr !== undefined;
-  if (options.keep) options.onProgress?.(`Kept the throwaway homes in ${scratch}. They hold the --env values you passed${stderrFileKept ? " and what the server wrote to standard error" : ""}; delete the folder when you are done.`);
-  else rmSync(scratch, { recursive: true, force: true });
+  if (options.keep) options.onProgress?.(`Kept the throwaway homes in ${scratch}. They hold the --env values and server arguments you passed${stderrFileKept ? " and what the server wrote to standard error" : ""}; delete the folder when you are done.`);
+  else clean();
+  const [command, ...serverArgs] = redactArgs([path.win32.basename(options.server.command), ...options.server.args], known);
   return {
     schema: SCHEMA, tool: "mcp-proof", version: VERSION, generatedAt: new Date().toISOString(), system: systemInfo(),
-    server: { command: path.basename(options.server.command), args: redactArgs(options.server.args), envNames: Object.keys(options.serverEnv) },
+    server: { command: command!, args: serverArgs, envNames: Object.keys(options.serverEnv) },
     results,
   };
 }

@@ -45,9 +45,9 @@ export const claudeCode: Recipe = {
     const notes: string[] = [];
     const add = await runProcess({ command: "claude", args: addArguments(context) }, { env, cwd: context.workDir, timeoutMs: 60_000 });
     if (!add.started || add.code !== 0) {
-      // Claude Code's own first error line helps; it never contains the server's variable values, which are not in its message.
+      // Claude Code's own first error line helps. It may repeat the server entry; runAll hides what must not be recorded, and cuts it.
       const reason = `${add.stderr}${add.stdout}`.split("\n").map(line => line.trim()).find(line => line.length > 0);
-      notes.push(`\`claude mcp add\` did not succeed in the throwaway home${reason ? `: ${reason.slice(0, 160)}` : "."}`);
+      notes.push(`\`claude mcp add\` did not succeed in the throwaway home${reason ? `: ${reason}` : "."}`);
     }
     let listCode: number | null = null;
     let timedOut = false;

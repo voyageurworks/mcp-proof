@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addArguments, claudeEnv } from "./claudeCode.js";
-import { grokAddArguments, grokEnv, grokVersion } from "./grokBuild.js";
+import { mkdtempSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { runAll } from "../run.js";
+import { addArguments, claudeCode, claudeEnv } from "./claudeCode.js";
+import { grokAddArguments, grokBuild, grokEnv, grokVersion } from "./grokBuild.js";
 import { RECIPES, recipeById } from "./index.js";
 
 describe("claude mcp add arguments", () => {
@@ -46,6 +50,17 @@ describe("Grok Build", () => {
   it("recognises Grok Build and not another program called grok", () => {
     expect(grokVersion("grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]\n")).toBe("2.0.25");
     for (const other of ["1.0.4", "grok-cli 0.3.1", "", "usage: grok pattern file"]) expect(grokVersion(other)).toBeUndefined();
+  });
+});
+
+// Both clients are started through cmd.exe on Windows. PATH is empty here, so nothing real can start.
+describe.skipIf(process.platform !== "win32")("a value with a line break, on Windows", () => {
+  it.each([claudeCode, grokBuild])("is refused with the reason, for $id", async recipe => {
+    const scratchRoot = mkdtempSync(path.join(process.env.MCP_PROOF_TEST_TMP ?? os.tmpdir(), "mcp-proof-lines-"));
+    const record = await runAll({ server: { command: "node", args: [] }, recipes: [{ ...recipe, realHomePaths: [], detect: async () => ({ installed: true, version: "1.0.0" }) }], serverEnv: { PEM: "FAKE1\nFAKE2" }, timeoutMs: 5_000, scratchRoot });
+    expect(record.results[0]!.label).toBe("failed");
+    expect(record.results[0]!.notes.join(" ")).toMatch(/line break/);
+    expect(JSON.stringify(record)).not.toContain("FAKE");
   });
 });
 

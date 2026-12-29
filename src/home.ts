@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -56,6 +56,20 @@ export function createHome(scratchRoot: string, extra: Record<string, string> = 
   Object.assign(env, extra);
   return { root, env };
 }
+
+/**
+ * Deletes a throwaway folder and says whether it is gone. Never throws: Windows refuses while a program the server left behind has
+ * its current folder in there, and that must not cost the result. Then everything that can go still goes.
+ */
+export function removeFolder(folder: string, tries = 5): boolean {
+  try { rmSync(folder, { recursive: true, force: true, maxRetries: tries, retryDelay: 200 }); } catch {
+    try { for (const name of readdirSync(folder)) removeFolder(path.join(folder, name), 0); } catch { /* not a folder, or not readable */ }
+  }
+  return !existsSync(folder);
+}
+
+/** What to say when it is not gone: the folder can hold what the person passed to the server. */
+export const leftBehind = (folder: string): string => `Could not delete the throwaway folder ${folder}. A program that your server started is probably still running in it. The folder can hold the --env values and server arguments you passed, so stop that program and delete the folder yourself.`;
 
 export type RealHomeState = "unchanged" | "changed" | "unknown";
 
