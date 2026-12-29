@@ -24,6 +24,19 @@ describe("stderrTail", () => {
   it("replaces a value even when a colour code splits it", () => {
     expect(stderrTail("key FAKE-\u001b[1m1234\u001b[0m", [["FAKE-1234", "<env value>"]])).toEqual(["key <env value>"]);
   });
+  it("replaces every line of a value with line breaks, also when its start is not among the lines shown", () => {
+    const value = ["-----BEGIN-----", ...Array.from({ length: 30 }, (_, i) => `FAKEline${i}`), "zz9="].join("\n");
+    const shown = stderrTail(`bad key:\r\n${value.replaceAll("\n", "\r\n")}\r\nend`, [[value, "<env value>"]]);
+    expect(shown.join(" ")).not.toMatch(/FAKE|BEGIN|zz9/);
+    expect(shown.at(-1)).toBe("end");
+  });
+  it("is quick for a very long line or very many lines", () => {
+    for (const piece of ["/", "\\", " ", "\n", "/\n", "\u001b[", "\u001b]", "/home/"]) {
+      const began = performance.now();
+      stderrTail(piece.repeat(Math.ceil(512 * 1024 / piece.length)), [["some-value", "x"]]);
+      expect(performance.now() - began, JSON.stringify(piece)).toBeLessThan(2000);
+    }
+  }, 60_000);
   it("is empty when nothing was written", () => { expect(stderrTail("\n \n")).toEqual([]); });
 });
 

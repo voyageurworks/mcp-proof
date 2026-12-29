@@ -39,9 +39,9 @@ const WIDTH = 300;
  */
 export function stderrTail(text: string, replacements: Array<[string, string]> = []): string[] {
   // Codes go first, so one placed inside a value cannot hide that value from the replacement.
-  const plain = scrubPaths(text
+  const plain = text
     // eslint-disable-next-line no-control-regex
-    .replace(/\u001b\][^\u0007\u001b]*(\u0007|\u001b\\)/g, "").replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, ""), replacements);
+    .replace(/\u001b\][^\u0007\u001b]*(\u0007|\u001b\\)/g, "").replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "");
   const lines = plain.split(/\r\n|\r|\n/).map(line => line.trimEnd()).filter(line => line.length > 0);
-  return lines.slice(-LINES).map(line => line.length > WIDTH ? `${line.slice(0, WIDTH)}...` : line);
+  return lines.slice(-LINES).map(line => scrubPaths(line, replacements)).map(line => line.length > WIDTH ? `${line.slice(0, WIDTH)}...` : line);
 }
