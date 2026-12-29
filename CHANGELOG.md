@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (2026-12-28)
+## 0.2.0 (2026-12-29)
 
 **Read this before you update: a script that passed with 0.1.7 can fail with 0.2.0.** `mcp-proof run` without `--client` now also tests Grok Build when it is installed, and the exit code is 1 when any client that ran does not verify. So a server that works in Claude Code and not in Grok Build passed before and fails now. To test only what 0.1.7 tested, name the clients: `--client claude-code --client standin` (a client you name must be installed, or the exit code is also 1). The GitHub Action has `clients: claude-code standin` for this. The Action runs the newest 0.x by default; set its `version` input to `0.1.7` to stay on the old one. Labels and `compat.json` (schema 1) are unchanged.
 
