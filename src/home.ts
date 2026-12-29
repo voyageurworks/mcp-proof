@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -59,21 +59,24 @@ export function createHome(scratchRoot: string, extra: Record<string, string> = 
 
 /**
  * Deletes a throwaway folder and says whether it is gone. Never throws: Windows refuses while a program the server left behind has
- * its current folder in there, and that must not cost the result. Then everything that can go still goes. The waiting is done
- * here, because rmSync's own maxRetries does not wait for this error in Node 22.
+ * its current folder in there, and that must not cost the result. The waiting is done here, because rmSync's own maxRetries does
+ * not wait for this error in Node 22.
+ *
+ * Only rmSync itself may walk through the folder. The server can put links to real folders in it and change them at any moment, so
+ * a walk written here, however careful, could end up deleting what a link points at. What rmSync can't delete stays, with a warning.
  */
 export function removeFolder(folder: string, tries = 5): boolean {
   for (let attempt = 0; attempt <= tries; attempt++) {
     if (attempt > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 200);
     try { rmSync(folder, { recursive: true, force: true }); } catch { /* looked at below */ }
-    if (!existsSync(folder)) return true;
+    // lstat, because a link whose target is gone is still there.
+    try { if (!lstatSync(folder, { throwIfNoEntry: false })) return true; } catch { /* it can't be looked at, so it isn't known to be gone */ }
   }
-  try { for (const name of readdirSync(folder)) removeFolder(path.join(folder, name), 0); } catch { /* not a folder, or not readable */ }
-  return !existsSync(folder);
+  return false;
 }
 
 /** What to say when it is not gone: the folder can hold what the person passed to the server. */
-export const leftBehind = (folder: string): string => `Could not delete the throwaway folder ${folder}. A program that your server started is probably still running in it. The folder can hold the --env values and server arguments you passed, so stop that program and delete the folder yourself.`;
+export const leftBehind = (folder: string): string => `Could not delete the throwaway folder ${folder}. Something in it may be write-protected, or in use by a program that your server started. The folder can hold the --env values and server arguments you passed, so delete it yourself.`;
 
 export type RealHomeState = "unchanged" | "changed" | "unknown";
 
