@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -157,10 +157,19 @@ describe.skipIf(process.platform !== "win32")("on a real Windows cmd.exe", () =>
       expect(readdirSync(dir).filter(name => name.startsWith("owned"))).toEqual([]);
       expect(wrapped).toMatch(/^\d+\.\d+/);
     };
-    for (const name of ["claude", "grok", "npx"]) writeFileSync(path.join(dir, `${name}.cmd`), `@echo x>"%~dp0owned-${name}.txt"\r\n`);
+    // Each planted program is first started without the protection. If it did not run then, the rest of this test would prove nothing.
+    for (const name of ["claude", "grok", "npx"]) {
+      const owned = path.join(dir, `owned-${name}.txt`);
+      writeFileSync(path.join(dir, `${name}.cmd`), `@echo x>"%~dp0owned-${name}.txt"\r\n`);
+      spawnSync(path.join(process.env.SystemRoot!, "System32", "cmd.exe"), ["/d", "/c", name], { cwd: dir, env });
+      expect(existsSync(owned), name).toBe(true);
+      rmSync(owned);
+    }
     start();
-    // Any other program will do as a false cmd.exe: started in its place, it does not run the command.
-    copyFileSync(path.join(process.env.SystemRoot!, "System32", "whoami.exe"), path.join(dir, "cmd.exe"));
+    // Node under the name of cmd.exe: a copy keeps its signature, so Windows lets it run, and only Node can work out this sum.
+    copyFileSync(process.execPath, path.join(dir, "cmd.exe"));
+    const control = "process.stdout.write(require('node:child_process').spawnSync('cmd', ['-p', '6*7'], { encoding: 'utf8' }).stdout)";
+    expect(spawnSync(process.execPath, ["-e", control], { cwd: dir, env, encoding: "utf8" }).stdout.trim()).toBe("42");
     start();
   }, 120_000);
 });
