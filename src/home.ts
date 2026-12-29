@@ -59,12 +59,16 @@ export function createHome(scratchRoot: string, extra: Record<string, string> = 
 
 /**
  * Deletes a throwaway folder and says whether it is gone. Never throws: Windows refuses while a program the server left behind has
- * its current folder in there, and that must not cost the result. Then everything that can go still goes.
+ * its current folder in there, and that must not cost the result. Then everything that can go still goes. The waiting is done
+ * here, because rmSync's own maxRetries does not wait for this error in Node 22.
  */
 export function removeFolder(folder: string, tries = 5): boolean {
-  try { rmSync(folder, { recursive: true, force: true, maxRetries: tries, retryDelay: 200 }); } catch {
-    try { for (const name of readdirSync(folder)) removeFolder(path.join(folder, name), 0); } catch { /* not a folder, or not readable */ }
+  for (let attempt = 0; attempt <= tries; attempt++) {
+    if (attempt > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 200);
+    try { rmSync(folder, { recursive: true, force: true }); } catch { /* looked at below */ }
+    if (!existsSync(folder)) return true;
   }
+  try { for (const name of readdirSync(folder)) removeFolder(path.join(folder, name), 0); } catch { /* not a folder, or not readable */ }
   return !existsSync(folder);
 }
 
