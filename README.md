@@ -20,7 +20,7 @@ You need Node 22 or newer. mcp-proof starts each client it finds in a fresh thro
 
 ## What it looks like
 
-A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.2.0, 2026-12-28):
+A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.2.0, 2026-12-29):
 
 ```text
 Claude Code                verified 2.1.358
@@ -32,9 +32,9 @@ mcp-proof stand-in client  verified built-in
 
 | Client | Version | System | Handshake | Result | Date |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | 2.1.358 | win32 x64, Node 24.22.3 | server/discover, initialize | verified | 2026-12-28 |
-| Grok Build | 2.0.25 | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-28 |
-| mcp-proof stand-in client (stand-in, not a real product) | built-in | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-28 |
+| Claude Code | 2.1.358 | win32 x64, Node 24.22.3 | server/discover, initialize | verified | 2026-12-29 |
+| Grok Build | 2.0.25 | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-29 |
+| mcp-proof stand-in client (stand-in, not a real product) | built-in | win32 x64, Node 24.22.3 | initialize | verified | 2026-12-29 |
 
 ## Why
 
@@ -55,8 +55,8 @@ mcp-proof stand-in client  verified built-in
 
 | Client | How it is driven | Checked |
 | --- | --- | --- |
-| Claude Code | `claude mcp add` then `claude mcp list` in a throwaway home (`CLAUDE_CONFIG_DIR` and all home variables redirected). Claude Code's health check starts the server and sends `initialize`, `notifications/initialized` and `tools/list`; Claude Code 2.1.322 first tries `server/discover` and skips `initialize` when the server answers it. No login is needed. | Claude Code 2.1.358, by hand on Windows 11 on 2026-12-28 with the packed 0.2.0 (the run shown above: `server/discover` first, then `initialize`); Claude Code 2.1.322, by hand on Windows 11 on 2026-11-11 (a server that answers `server/discover` and one that does not); Claude Code 2.1.317, by hand on Windows 11 and in GitHub Actions on Ubuntu and Windows runners (installed from its official npm package), and on macOS in the same way on the release commit `2dd6e91` (the `v0.1.0` tag) and on `33f90fa`, 2026-11-03. |
-| Grok Build | `grok mcp add` then `grok mcp list-tools` in a throwaway home. Grok Build starts the server and sends `initialize`, `notifications/initialized` and `tools/list`. No login is needed. | Grok Build 2.0.25, by hand on Windows 11 on 2026-12-28 with the packed 0.2.0 (the run shown above), and on 2026-12-24 with a build from before the last changes (a server that works, one that needs 38 seconds to answer, one that exits, one that stays silent and a mistyped program name). Not run on macOS or Linux yet. |
+| Claude Code | `claude mcp add` then `claude mcp list` in a throwaway home (`CLAUDE_CONFIG_DIR` and all home variables redirected). Claude Code's health check starts the server and sends `initialize`, `notifications/initialized` and `tools/list`; Claude Code 2.1.322 first tries `server/discover` and skips `initialize` when the server answers it. No login is needed. | Claude Code 2.1.358, by hand on Windows 11 on 2026-12-29 with the packed 0.2.0 (the run shown above: `server/discover` first, then `initialize`); Claude Code 2.1.322, by hand on Windows 11 on 2026-11-11 (a server that answers `server/discover` and one that does not); Claude Code 2.1.317, by hand on Windows 11 and in GitHub Actions on Ubuntu and Windows runners (installed from its official npm package), and on macOS in the same way on the release commit `2dd6e91` (the `v0.1.0` tag) and on `33f90fa`, 2026-11-03. |
+| Grok Build | `grok mcp add` then `grok mcp list-tools` in a throwaway home. Grok Build starts the server and sends `initialize`, `notifications/initialized` and `tools/list`. No login is needed. | Grok Build 2.0.25, by hand on Windows 11 on 2026-12-29 with the packed 0.2.0 (the run shown above), and on 2026-12-24 with a build from before the last changes (a server that works, one that needs 38 seconds to answer, one that exits, one that stays silent and a mistyped program name). Not run on macOS or Linux yet. |
 | Built-in stand-in | A minimal client inside mcp-proof: `initialize`, `notifications/initialized`, `tools/list`. It is **not a real client product** and is labelled that way everywhere. | GitHub Actions on Ubuntu and Windows with Node 22 and 24 (the `CI` badge), on macOS in a separate workflow (the `macOS` badge; passed on the release commit `2dd6e91` and on `33f90fa`), and by hand on Windows 11 and on Ubuntu under WSL. A timeout or Ctrl-C stops the server and removes the throwaway folders (tested on Linux and macOS in CI). |
 
 More clients are added as recipes, each tested against the real client before it is listed. mcp-proof does not claim support for a client it has not run.
@@ -81,7 +81,7 @@ mcp-proof validate compat.json
 
 Options for `run`: `--client <id>` (repeatable; default every client), `--env NAME[=VALUE]` (give the server a variable; `NAME` alone copies it from your shell), `--out <dir>`, `--json`, `--timeout <seconds>`, `--cwd <dir>` (the server's working folder; default the current folder), `--scratch <dir>`, `--keep`, `--show-stderr`.
 
-**Stuck on `failed`?** Clients usually show only "connection closed". Add `--show-stderr` and mcp-proof prints the last lines your server wrote to standard error, for example a missing setting. They are shown in your terminal only and never enter the record. Your home folder is shortened to `~`. The values you gave with `--env` (three characters or longer) are hidden when they appear exactly as given, not when the server encodes them, and a server can print other secrets, so read the lines before you share them.
+**Stuck on `failed`?** Clients usually show only "connection closed". Add `--show-stderr` and mcp-proof prints the last lines your server wrote to standard error, for example a missing setting. They are shown in your terminal only and never enter the record. Your home folder is shortened to `~`. The values you gave with `--env` (three characters or longer), and what the record would hide in the server command, are hidden when they appear as given, not when the server encodes them in its own way, and a server can print other secrets, so read the lines before you share them.
 
 Exit codes: `0` every client that ran was verified (and at least one ran), `1` a client ran but did not verify or a client you named is missing, `2` a usage problem.
 
@@ -156,11 +156,13 @@ What was run and what was not is on [the plugin page](docs/claude-code-plugin.md
 ## What it records, and what it never does
 
 - **`tools --save` is the exception.** It writes the server's own instructions, tool names and descriptions into the file you name, because that is its purpose. The points below are about `run`.
-- **The log holds method names only.** For every message it stores the direction, the kind (request, notification, response, error), the method name and a small integer that pairs a request with its answer (the id the client chose, which may be any string or number, is never written). Parameters, results, tool names, tool output and every other field are dropped before anything is written, so a log or `compat.json` can be shown to anyone, including an AI assistant. It also records what the server process itself did, so a failure can say why: whether the command could be started (a short error code such as ENOENT), its exit code and how long it ran. No output, text or path is recorded.
+- **The log holds method names only.** For every message it stores the direction, the kind (request, notification, response, error), the method name and a small integer that pairs a request with its answer (the id the client chose, which may be any string or number, is never written). Parameters, results, tool names, tool output and every other field are dropped before anything is written. It also records what the server process itself did, so a failure can say why: whether the command could be started (a short error code such as ENOENT), its exit code and how long it ran. No output, text or path is recorded.
 - **Server error output is read only when you ask.** With `--show-stderr` it is copied to a file in the throwaway home (the end of it, up to about 512 KB), the last lines are shown in your terminal, and the file is deleted with the home (unless you also pass `--keep`). Without the option mcp-proof does not read it.
-- **Credentials do not reach the client.** The client's environment is built from an allow-list (path, temp folder, proxy settings, locale). Anything that looks like a login (`*KEY*`, `*TOKEN*`, `*SECRET*`, `ANTHROPIC_*` and so on) is not passed on. A variable your server needs is given with `--env`; only its name is recorded, and its value is also scrubbed from notes. The value does have to reach the client, so it is written into the client's config inside the throwaway home; that home is deleted when the run ends, but a home you keep with `--keep` (or one left by a run that was killed) holds those values until you delete it.
-- **Your command line is scrubbed.** Arguments that follow a flag like `--api-key`, `NAME=value` pairs with a sensitive name, long random-looking words and passwords inside URLs are replaced with `<redacted>` in the record.
-- **No private paths.** Throwaway paths are shown as `<home>`; nothing from your real home appears.
+- **Credentials do not reach the client.** The client's environment is built from an allow-list (path, temp folder, proxy settings, locale). Anything that looks like a login (`*KEY*`, `*TOKEN*`, `*SECRET*`, `ANTHROPIC_*` and so on) is not passed on. A variable your server needs is given with `--env`; only its name is recorded, and its value is also removed from the recorded server command and from notes. The value does have to reach the client, so it is written into the client's config inside the throwaway home; that home is deleted when the run ends, but a home you keep with `--keep` (or one left by a run that was killed) holds those values until you delete it.
+- **The server command is recorded, and scrubbed by rules.** No rule finds every secret, so give secrets with `--env` and read `compat.json` before you publish it.
+  - Replaced because mcp-proof knows them: values you passed with `--env`, as you typed them or URL-encoded (`<env value>`; one of one or two characters only when it is a whole argument or all that follows a `=`), and home folders such as `C:\Users\name`, `/home/name`, `/Users/name` and your own (`~`). Throwaway paths in notes are shown as `<home>`.
+  - Replaced with `<redacted>` because of how they look: what follows a flag, a `NAME=`, a `"name":` or a URL parameter whose name says so (`token`, `key`, `secret`, `password`, `auth`, `cookie`, `session`, `dsn`, `pat` and the like); header values (`--header`, `-H`, `Bearer ...`); logins in URLs; words that start like a known token (`sk-`, `ghp_`); and random-looking words with letters and digits (32 or more characters; 20 in the path and 16 in a parameter of a URL).
+  - **Not recognised:** a secret after an ordinary name (`--tenant blue42`) or on its own, one that is encoded in another way, your name outside a home folder, and names of hosts, folders and files. These are recorded as you typed them.
 - **No installs, no network of its own.** mcp-proof never downloads or installs a client. It makes no network calls itself (your server and the client may). A server started with `npx` uses your real npm download cache and adds to it, as it does in your client.
 - **Real-home check.** For clients with a known settings folder it compares that folder before and after the run (for Grok Build, only its `config.toml`) and records `unchanged` or `changed`. If a copy of that client was already running, `changed` can be a false alarm; mcp-proof says so in the notes.
 
