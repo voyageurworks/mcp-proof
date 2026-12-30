@@ -9,7 +9,7 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "bin": { "mcp-proof": "dist/main.js" },
-  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "docs", "action.yml"],
+  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "docs", "!docs/demo", "action.yml"],
   "engines": { "node": ">=22" },
   "keywords": ["mcp", "mcp-server", "mcp-testing", "mcp-client", "model-context-protocol", "test", "testing", "debugging", "compatibility", "claude-code", "grok-build", "github-action", "cli", "ci"],
   "scripts": {
