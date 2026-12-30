@@ -1,5 +1,5 @@
 name: mcp-proof
-description: Prove that your MCP server starts in the real clients installed on the runner, with dated, labelled evidence.
+description: Test that an MCP server starts in real clients like Claude Code, see why it fails to connect, and keep dated evidence.
 author: Voyageur Works
 branding:
   icon: check-circle
