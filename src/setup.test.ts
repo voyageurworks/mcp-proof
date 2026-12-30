@@ -29,7 +29,7 @@ describe("setup steps", () => {
   });
   it("prints the run with the server and the folder filled in, the labels and where the evidence goes", () => {
     const text = setupSteps({ server: "node ./dist/main.js --flag", out: "my proof", ci: false });
-    expect(text).toContain('run --out "my proof" -- node ./dist/main.js --flag\n');
+    expect(text).toContain('run --out "my proof" "--" node ./dist/main.js --flag\n');
     for (const label of ["verified", "started", "failed", "not-installed"]) expect(text).toContain(label);
     expect(text).toContain("my proof/table.md");
     expect(text).not.toContain("voyageurworks/mcp-proof@v0");
@@ -52,7 +52,7 @@ describe("the setup command", () => {
   it("prints the steps from flags", async () => {
     const c = capture();
     expect(await setupCommand(["--server", "node s.js", "--out", "ev"], { ...c.io, cwd: "/x" })).toBe(0);
-    expect(c.out.join("")).toContain("run --out ev -- node s.js\n");
+    expect(c.out.join("")).toContain('run --out ev "--" node s.js\n');
   });
   it("asks when it is interactive, offering the package name as the default", async () => {
     const cwd = project('{"name":"cool-server"}');
@@ -101,7 +101,7 @@ describe("the documents carry the same text the command prints", () => {
 });
 
 describe("the printed run command, pasted into a real shell", () => {
-  const words = ["my servers\\my server.js", "C:\\a\\b.js", "@scope/pkg@1.2.3", "@scope", "-y", "--flag=a b", "--python=3.13", "--a.b:c", "-Dfoo.bar=1", "-a-b.c", "-p:3000", "1.10", "a,b", "a;b", "a&b|c", "(x)", "{x}", "[x]", "#x", "~", "*.js", "it's", "<x>", "a^b", "50%", "https://h/p?a=1&b=2", "--", "last"];
+  const words = ["my servers\\my server.js", "C:\\a\\b.js", "@scope/pkg@1.2.3", "@scope", "-y", "--flag=a b", "--python=3.13", "--a.b:c", "-Dfoo.bar=1", "-a-b.c", "-p:3000", "1.10", "a,b", "a;b", "a&b|c", "(x)", "{x}", "[x]", "#x", "~", "*.js", "it's", "<x>", "a^b", "50%", "https://h/p?a=1&b=2", "--", "007", "1.0", "0x10", "5kb", "1e3", "+5", "last"];
   // The printed line, with a program that shows its arguments in the place of npx.
   const line = (dir: string) => {
     const show = path.join(dir, "show.cjs");
@@ -117,8 +117,16 @@ describe("the printed run command, pasted into a real shell", () => {
     const result = shell(line(mkdtempSync(path.join(process.env.MCP_PROOF_TEST_TMP ?? os.tmpdir(), "mcp-proof-paste-"))));
     expect(JSON.parse(String(result.stdout))).toEqual(["run", "--out", "my proof", "--", "node", ...words]);
   }, 60_000);
+  // npx.ps1 of npm 10 and the .ps1 file of an installed copy hand on $args, and PowerShell takes the first bare -- out of that.
+  it.skipIf(process.platform !== "win32")("gives the server every word unchanged through a .ps1 file, as npm makes them", () => {
+    const dir = mkdtempSync(path.join(process.env.MCP_PROOF_TEST_TMP ?? os.tmpdir(), "mcp-proof-ps1-"));
+    const command = line(dir).replace(/^node (\S+)\.cjs/, "$1.ps1");
+    writeFileSync(path.join(dir, "show.ps1"), '& node "$PSScriptRoot/show.cjs" $args\r\nexit $LASTEXITCODE\r\n');
+    const result = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command], { encoding: "utf8" });
+    expect(JSON.parse(result.stdout)).toEqual(["run", "--out", "my proof", "--", "node", ...words]);
+  }, 60_000);
   it("says so when no quoting works everywhere", () => {
-    for (const word of ["$HOME", "a`b", "wow!", "%PATH%", "C:\\dir\\", "\\\\host\\x"]) expect(setupSteps({ server: `node '${word}'`, out: "proof", ci: false }), word).toMatch(/Check this line before you paste it/);
+    for (const word of ["$HOME", "a`b", "wow!", "%PATH%", "C:\\dir\\", "\\\\host\\x", "a\u201cb", "a\u201db", "a\u201eb", "a\nb", "a\rb"]) expect(setupSteps({ server: `node '${word}'`, out: "proof", ci: false }), word).toMatch(/Check this line before you paste it/);
     expect(setupSteps({ server: "node s.js", out: "proof", ci: false })).not.toMatch(/Check this line/);
   });
   it("keeps a backslash before a quote, and more than one at the end, inside the word", () => {

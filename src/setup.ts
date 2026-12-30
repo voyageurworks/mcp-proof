@@ -12,8 +12,8 @@ import { ownPackage, ownPackageNote } from "./ownPackage.js";
  */
 export const PACKAGE = "@voyageurworks/mcp-proof";
 
-/** The .ps1 file npm makes for an installed copy loses a bare `--`, so a correct command arrives here without it. */
-export const POWERSHELL_DASHES = "If you did write it: PowerShell drops a bare -- when it starts an installed mcp-proof, so write it in quotes: '--'.";
+/** The .ps1 files of npx in npm 10 and of an installed copy lose a bare `--`, so a correct command arrives here without it. */
+export const POWERSHELL_DASHES = 'If you did write it: PowerShell can drop a bare -- on its way to npx or an installed mcp-proof, so write it in quotes: "--".';
 
 /** A block to paste into an AI assistant that can run commands. docs/setup-prompt.md carries the same text. */
 export const SETUP_PROMPT = `Please prove that my MCP server starts in real clients, using mcp-proof. It starts each client in a throwaway home, never installs a client and never touches my real client settings.
@@ -50,17 +50,18 @@ export function defaultServer(cwd: string): string | undefined {
 
 /**
  * One word for a command line that is pasted into Windows PowerShell 5.1, cmd.exe or a POSIX shell: only double quotes mean the same in
- * all three, and a backslash inside them stays as it is. A single dash with a dot or colon in the word is cut in two by PowerShell.
+ * all three, and a backslash inside them stays as it is. A single dash with a dot or colon in the word is cut in two by PowerShell,
+ * and a bare -- is dropped by it when the command is a .ps1 file, such as npx in npm 10.
  */
-const quote = (word: string) => (/^(?!-(?!-).*[.:])[\w./-][\w.:/=@+-]*$|^@[\w.-]+\/[\w.@/-]+$/.test(word) ? word : `"${word.replace(/(\\*)("|$)/g, (_, slashes: string, end: string) => slashes + slashes + (end && '\\"'))}"`);
-/** True for a word that no quoting carries through all three unchanged. */
-const differs = (word: string) => /["$`!]|%.*%|\\\\|\\$|^$/.test(word);
+const quote = (word: string) => (/^(?!--$)(?!-(?!-).*[.:])[\w./-][\w.:/=@+-]*$|^@[\w.-]+\/[\w.@/-]+$/.test(word) ? word : `"${word.replace(/(\\*)("|$)/g, (_, slashes: string, end: string) => slashes + slashes + (end && '\\"'))}"`);
+/** True for a word that no quoting carries through all three unchanged. PowerShell reads curly double quotes as quotes. */
+const differs = (word: string) => /["\u201c-\u201e$`!\r\n]|%.*%|\\\\|\\$|^$/.test(word);
 
 /** Every step as text. Pure, so it can be tested for each choice. */
 export function setupSteps(choice: SetupChoice): string {
   const indent = (text: string) => text.split("\n").map((line) => `     ${line}`).join("\n");
   const words = splitCommand(choice.server);
-  const run = `npx -y ${PACKAGE} run --out ${quote(choice.out)}${choice.ownPackage ? " --cwd .." : ""} -- ${words.map(quote).join(" ")}`;
+  const run = `npx -y ${PACKAGE} run --out ${quote(choice.out)}${choice.ownPackage ? " --cwd .." : ""} ${["--", ...words].map(quote).join(" ")}`;
   const check = [choice.out, ...words].some(differs) ? "\n   Check this line before you paste it: it holds a character that PowerShell, cmd and bash read in different ways." : "";
   const ownNote = choice.ownPackage ? ownPackageNote(choice.ownPackage).split(" Run again")[0]! : "";
   const steps: string[] = [];

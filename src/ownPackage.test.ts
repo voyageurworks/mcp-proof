@@ -62,7 +62,7 @@ describe("setup warns when you are in the package's own folder", () => {
     const plain = setupSteps({ server: "npx -y my-server", out: "proof", ci: false });
     expect(plain).not.toContain("--cwd");
     const own = setupSteps({ server: "npx -y my-server", out: "proof", ci: false, ownPackage: "my-server" });
-    expect(own).toContain("--cwd .. -- npx -y my-server\n");
+    expect(own).toContain('--cwd .. "--" npx -y my-server\n');
     expect(own).toContain('"my-server"');
     expect(own).toMatch(/not the published/);
   });
