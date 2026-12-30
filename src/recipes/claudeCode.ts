@@ -1,5 +1,6 @@
 import { runProcess } from "../proc.js";
 import type { Recipe, RunContext, RunResult } from "../types.js";
+import { windowsOnly } from "../wsl.js";
 
 const NAME = "proofsrv";
 
@@ -37,6 +38,7 @@ export const claudeCode: Recipe = {
   installHint: "Install Claude Code from https://code.claude.com (the vendor's official instructions), then run mcp-proof again. Already installed? Open a new terminal: this one can't find a working claude command.",
   async detect(env) {
     const result = await runProcess({ command: "claude", args: ["--version"] }, { env, cwd: process.cwd(), timeoutMs: 30_000 });
+    if (result.windowsOnly) return { installed: false, hint: windowsOnly("claude", "Claude Code") };
     if (!result.started || result.code !== 0) return { installed: false };
     return { installed: true, version: /\d+\.\d+\.\d+/.exec(result.stdout)?.[0] };
   },

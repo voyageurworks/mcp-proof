@@ -21,7 +21,6 @@ export const standin: Recipe = {
     // The server's error output is not passed on: raw server text could hold secrets or drive the terminal. `--show-stderr` shows a cleaned copy.
     const child = spawn(real.command, real.args, { cwd: context.workDir, env: { ...context.home.env, ...context.serverEnv }, stdio: ["pipe", "pipe", "ignore"], windowsHide: true, windowsVerbatimArguments: real.verbatim === true, detached: process.platform !== "win32" });
     trackChild(child);
-    const notes: string[] = [];
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; killTree(child.pid); }, context.timeoutMs);
     const send = (message: object) => { try { child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`); } catch { /* server gone */ } };
@@ -43,12 +42,12 @@ export const standin: Recipe = {
       send({ method: "notifications/initialized" });
       send({ id: 1, method: "tools/list" });
       await waitFor(1);
-    } else notes.push("The server exited or timed out before answering initialize.");
+    }
     try { child.stdin.end(); } catch { /* already closed */ }
     const grace = setTimeout(() => killTree(child.pid), 2000);
     const exitCode = await exited;
     clearTimeout(grace);
     clearTimeout(timer);
-    return { commands: ["(built-in client) initialize, notifications/initialized, tools/list"], exitCode, timedOut, notes };
+    return { commands: ["(built-in client) initialize, notifications/initialized, tools/list"], exitCode, timedOut, notes: [] }; // Why it failed is said by runAll, from what the wrapper saw.
   },
 };

@@ -35,11 +35,11 @@ export function renderTable(record: CompatRecord): string {
   ].join("\n");
 }
 
-/** Why each result that ran but did not verify did not, one line per note, for the terminal (line breaks become spaces). */
-export function renderNotes(record: CompatRecord): string[] {
+/** Why each result that ran but did not verify did not, one line per note, for the terminal (line breaks become spaces). With `verified`: the notes of the results that did. */
+export function renderNotes(record: CompatRecord, verified = false): string[] {
   const oneLine = (text: string) => text.split(String.fromCharCode(13)).join("").split(String.fromCharCode(10)).join(" ");
   return record.results
-    .filter(result => result.label !== "verified" && result.label !== "not-installed")
+    .filter(result => (result.label === "verified") === verified && result.label !== "not-installed")
     .flatMap(result => result.notes.map(note => `${result.clientName}: ${oneLine(note)}`));
 }
 

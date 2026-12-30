@@ -46,6 +46,20 @@ describe("explainFailure", () => {
     }
     expect(explainFailure({ methods: [], process: { spawnError: "ENOENT" }, command: "uvx" })).not.toContain("--python");
   });
+  it("says that a whole command line in one string was read as one program name", () => {
+    const notFound = { spawnError: "ENOENT" };
+    // On Windows cmd.exe looks for a bare name, so the same mistake shows as exit code 1.
+    const byCmd = { exit: { code: 1, afterMs: 50, clientClosed: false } };
+    for (const [process, command] of [[notFound, "npx -y @scope/pkg"], [notFound, "node server.js"], [byCmd, "npx -y pkg"]] as const) {
+      const text = explainFailure({ methods: [], process, command });
+      expect(text).toMatch(/read as one program name.*remove the quotes.*--server "npx -y your-mcp-server"/i);
+      expect(text).not.toMatch(/spelling/);
+      expect(text).not.toContain(command);
+    }
+    // A program that did start and has a space in its folder, and a name without a space, are not this mistake.
+    for (const command of ["C:\\Program Files\\x\\server.exe", "npx", undefined]) expect(explainFailure({ methods: [], process: byCmd, command })).not.toMatch(/one program name/);
+    expect(explainFailure({ methods: [], process: notFound, command: "npx" })).toMatch(/spelling/);
+  });
   it("does not suggest variables when the command was never found", () => {
     expect(explainFailure({ methods: [], process: { spawnError: "ENOENT" } })).not.toContain("--env");
   });

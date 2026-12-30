@@ -14,11 +14,13 @@
 npx -y @voyageurworks/mcp-proof run -- npx -y your-mcp-server
 ```
 
-You need Node 22 or newer. mcp-proof starts each client it finds in a fresh throwaway home folder, tells the client to run your server, watches the conversation, and records what actually happened. It never installs a client and never touches your real client settings.
+You need Node 22 or newer. In PowerShell, write the first `--` in quotes (`"--"`): with npm 10, and with an installed mcp-proof, PowerShell drops a bare one. cmd and bash take the quoted form too. mcp-proof starts each client it finds in a fresh throwaway home folder, tells the client to run your server, watches the conversation, and records what actually happened. It never installs a client and never touches your real client settings.
 
 **Your server shows `Failed to connect`, `CONNECTION_CLOSED` or `connection timed out after 30000ms`?** Run the command above: the result says whether the server never started, exited early, or ran without answering. Add `--show-stderr` before the `--` to also see the server's own last error lines, which clients hide. The common causes, each with a check, are in [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md).
 
 ## What it looks like
+
+<img src=".github/brand/demo.gif" width="100%" alt="A terminal: mcp-proof checks a server that works and prints verified, then one that stops at once and prints failed, with the server's own last line, Missing DEMO_API_KEY.">
 
 A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.2.0, 2026-12-29):
 
@@ -47,7 +49,7 @@ mcp-proof stand-in client  verified built-in
 | `verified` | The client started the server. The log shows the handshake answered (`initialize` with `notifications/initialized` sent, or the newer `server/discover`) and `tools/list` answered. |
 | `started` | The client started the server and the handshake was answered, but `tools/list` was not. |
 | `failed` | The client ran, but the server never completed the handshake (`initialize` or `server/discover`), or the client could not be driven. |
-| `not-installed` | No working command for the client was found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. |
+| `not-installed` | No working command for the client was found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. In WSL a client that is only installed on Windows counts as not installed, and the clients get a `PATH` without Windows folders. |
 
 `read` and `documented` exist in the file format for claims that did not start a server; mcp-proof itself never produces them.
 
@@ -127,7 +129,7 @@ Description changed: read_file, read_text_file, read_media_file, edit_file, list
 }
 ```
 
-A CI script can rely on `schema` (a whole number, currently `1`), `results[].client`, `results[].label` (`verified`, `started`, `failed` or `not-installed`), `results[].standin` and `results[].notes` (plain-language reasons when a result is not verified). `commands`, `startedAt`, `durationMs` and the other fields are also in the file; see [how it works](docs/how-it-works.md) for the whole schema. The process exit code is the simplest gate: `0` only when every client that ran verified.
+A CI script can rely on `schema` (a whole number, currently `1`), `results[].client`, `results[].label` (`verified`, `started`, `failed` or `not-installed`), `results[].standin` and `results[].notes` (plain-language reasons when a result is not verified, and warnings when it is). `commands`, `startedAt`, `durationMs` and the other fields are also in the file; see [how it works](docs/how-it-works.md) for the whole schema. The process exit code is the simplest gate: `0` only when every client that ran verified.
 
 ### In GitHub Actions
 

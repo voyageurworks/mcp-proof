@@ -1,0 +1,90 @@
+#!/bin/sh
+# Resolve $0 through symlinks so basedir is the shim's real directory.
+# Cap hops at the kernel's ELOOP limit so a cycle cannot hang the shim.
+#
+# A shim runs with node_modules/.bin at the front of PATH, so readlink, sed,
+# uname, and printf go through `command -p`, which searches the system default
+# path instead. A dependency's bin cannot stand in for one of them and take over
+# the shim before it reaches its target. Directories come from `${link%/*}`,
+# which needs no helper at all.
+#
+# A helper the default path lacks, as in a Nix build sandbox, comes from PATH
+# instead, with node_modules and relative entries dropped from it.
+caller_path_set=${PATH+set}
+caller_path=${PATH-}
+helper_path=
+rest=$caller_path:
+while [ -n "$rest" ]; do
+  dir=${rest%%:*}
+  rest=${rest#*:}
+  case "$dir" in
+    */node_modules/*|*/node_modules) ;;
+    /*) helper_path=${helper_path:+$helper_path:}$dir ;;
+  esac
+done
+# An empty PATH searches the current directory.
+PATH=${helper_path:-/}
+# A helper comes from PATH only when /usr/bin and /bin lack it and PATH has it.
+# `command -p -v` cannot tell, because the bash 3.2 that macOS ships as sh
+# answers it from PATH. `[ -x ]` also fails where a sandbox denies the file.
+run_helper() {
+  if [ -x "/usr/bin/$1" ] || [ -x "/bin/$1" ] || ! command -v "$1" >/dev/null 2>&1; then command -p "$@"; else command "$@"; fi
+}
+link="$0"
+# `${link%/*}` needs a separator to strip. A bare name came from a PATH lookup
+# and stands for a file in the current directory.
+case "$link" in
+  */*|*\\*) ;;
+  *) link="./$link" ;;
+esac
+hops=0
+while [ -L "$link" ] && [ "$hops" -lt 40 ]; do
+  hops=$((hops+1))
+  target=$(run_helper readlink "$link")
+  case "$target" in
+    /*) link="$target" ;;
+    *)  link="${link%/*}/$target" ;;
+  esac
+done
+basedir=$(run_helper printf '%s\n' "$link" | run_helper sed -e 's,\\,/,g')
+basedir="${basedir%/*}"
+basedir_abs=$(CDPATH= cd -P -- "$basedir" && pwd -P) || exit $?
+basedir="$basedir_abs"
+basedir_win="$basedir"
+exe=""
+msys=""
+
+case `run_helper uname -a` in
+  *CYGWIN*|*MINGW*|*MSYS*)
+    if converted=$(command -p cygpath -w "$basedir" 2>/dev/null) && [ -n "$converted" ]; then
+      basedir_win="$converted"
+    elif command -v cygpath > /dev/null 2>&1; then
+      basedir_win=`cygpath -w "$basedir"`
+    fi
+    exe=".exe"
+    msys="true"
+  ;;
+  *WSL2*)
+    if converted=$(command -p wslpath -w "$basedir" 2>/dev/null) && [ -n "$converted" ]; then
+      basedir_win="$converted"
+      exe=".exe"
+    elif command -v wslpath > /dev/null 2>&1; then
+      basedir_win="$(wslpath -w "$basedir" 2> /dev/null)"
+      if [ $? -ne 0 ] || [ -z "$basedir_win" ]; then
+        basedir_win="$basedir"
+      else
+        exe=".exe"
+      fi
+    fi
+  ;;
+esac
+if [ -n "$caller_path_set" ]; then PATH=$caller_path; else unset PATH; fi
+
+if [ -z "$NODE_PATH" ]; then
+  export NODE_PATH='/home/me/home/store/v11/links/@/fake-client/1.0.0/32a15df0525a7b944e58a068c62c5fd9a899719fc0ca8af1981ae8ed35bc5c10/node_modules/fake-client/node_modules:/home/me/home/store/v11/links/@/fake-client/1.0.0/32a15df0525a7b944e58a068c62c5fd9a899719fc0ca8af1981ae8ed35bc5c10/node_modules:/home/me/home/global/v11/1ce9de14186ed84b7032af9571c5b019cb5d0f3309199eab62ad23fe7f26462c/node_modules/.pnpm/node_modules'
+else
+  export NODE_PATH='/home/me/home/store/v11/links/@/fake-client/1.0.0/32a15df0525a7b944e58a068c62c5fd9a899719fc0ca8af1981ae8ed35bc5c10/node_modules/fake-client/node_modules:/home/me/home/store/v11/links/@/fake-client/1.0.0/32a15df0525a7b944e58a068c62c5fd9a899719fc0ca8af1981ae8ed35bc5c10/node_modules:/home/me/home/global/v11/1ce9de14186ed84b7032af9571c5b019cb5d0f3309199eab62ad23fe7f26462c/node_modules/.pnpm/node_modules':"$NODE_PATH"
+fi
+exec "$basedir_abs"/'../global/v11/1ce9de14186ed84b7032af9571c5b019cb5d0f3309199eab62ad23fe7f26462c/node_modules/fake-client/bin/native-client.exe'   "$@"
+exit $?
+# cmd-shim-target=/home/me/home/global/v11/1ce9de14186ed84b7032af9571c5b019cb5d0f3309199eab62ad23fe7f26462c/node_modules/fake-client/bin/native-client.exe

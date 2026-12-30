@@ -8,7 +8,7 @@ import { LineBreakError, parseLaunch, platformLaunch, type Launch } from "./laun
 import { redactArgs } from "./redact.js";
 import { RECIPES, recipeById } from "./recipes/index.js";
 import { runAll, VERSION } from "./run.js";
-import { nextHints, setupCommand, terminalAsk } from "./setup.js";
+import { nextHints, PACKAGE, POWERSHELL_DASHES, setupCommand, terminalAsk } from "./setup.js";
 import { renderNotes, renderSummary, renderTable } from "./table.js";
 import { TOOLS_USAGE, toolsCommand } from "./tools.js";
 import { wrap } from "./wrap.js";
@@ -77,7 +77,7 @@ function parseRun(argv: string[], io: Io, environment: NodeJS.ProcessEnv): RunAr
       } else if (flag === "--json") args.json = true;
       else if (flag === "--keep") args.keep = true;
       else if (flag === "--show-stderr") args.showStderr = true;
-      else throw new Error(`Unknown option ${redactArgs([flag])[0]}.`);
+      else throw new Error(`Unknown option ${redactArgs([flag])[0]}.${dash < 0 && !flag.startsWith("-") ? ` Put -- before the server command, for example: npx -y ${PACKAGE} run -- npx -y your-mcp-server\n${POWERSHELL_DASHES}` : ""}`);
     } catch (error) {
       io.err(`mcp-proof: ${(error as Error).message}\n`);
       return null;
@@ -150,8 +150,8 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
     const scratch = mkdtempSync(path.join(os.tmpdir(), "mcp-proof-"));
     const probe = createHome(scratch, {}, environment);
     for (const recipe of RECIPES) {
-      const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined }));
-      lines.push(`${recipe.id.padEnd(12)} ${found.installed ? `installed${found.version ? ` ${found.version}` : ""}` : `not installed. ${recipe.installHint}`}`);
+      const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined, hint: undefined as string | undefined }));
+      lines.push(`${recipe.id.padEnd(12)} ${found.installed ? `installed${found.version ? ` ${found.version}` : ""}` : `not installed. ${found.hint ?? recipe.installHint}`}`);
     }
     if (!removeFolder(scratch)) io.err(`${leftBehind(scratch)}\n`);
     io.out(`${lines.join("\n")}\n`);
@@ -163,7 +163,11 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
     const file = rest.find((arg, index) => !arg.startsWith("--") && index !== (outAt >= 0 ? outAt + 1 : -1));
     if (!file) { io.err(`Usage: mcp-proof ${command} <compat.json>${command === "badge" ? " --out <dir>" : ""}\n`); return 2; }
     let text: string;
-    try { text = readFileSync(file, "utf8"); } catch { io.err("mcp-proof: could not read that file.\n"); return 2; }
+    try { text = readFileSync(file, "utf8"); } catch (error) {
+      const folder = (error as NodeJS.ErrnoException).code === "EISDIR";
+      io.err(`mcp-proof: ${folder ? "that is a folder. Give the compat.json file in it" : "could not read that file. Give the compat.json file that run --out wrote"}, for example proof/compat.json.\n`);
+      return 2;
+    }
     if (command === "validate") {
       let problems: string[];
       try { problems = validate(JSON.parse(text)); } catch { io.err("mcp-proof: the file is not valid JSON.\n"); return 1; }
@@ -193,8 +197,9 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
     const record = await runAll({ server: args.server, recipes, serverEnv: args.env, timeoutMs: args.timeoutSec * 1000, scratchRoot: args.scratch, serverCwd: path.resolve(args.cwd ?? process.cwd()), keep: args.keep, ...(args.showStderr ? { onServerStderr } : {}), onProgress: message => io.err(`${message}\n`) });
     if (args.out) writeOutputs(args.out, record);
     io.out(args.json ? `${JSON.stringify(record, null, 2)}\n` : renderSummary(record));
-    const why = renderNotes(record);
-    if (!args.json && why.length > 0) io.err(["", "Why it did not verify:", ...why.map(line => `  ${line}`), ""].join(String.fromCharCode(10)));
+    for (const [title, notes] of [["Why it did not verify:", renderNotes(record)], ["Warnings:", renderNotes(record, true)]] as const) {
+      if (!args.json && notes.length > 0) io.err(["", title, ...notes.map(line => `  ${line}`), ""].join(String.fromCharCode(10)));
+    }
     if (serverLines.length > 0) io.err(`\n${serverLines.join("\n")}\n(${args.keep ? "Also kept in the throwaway home, because of --keep." : "Shown here only, not saved."} Read it before you share it: a server may print secrets.)\n`);
     if (!args.json) io.err(`\n${nextHints(record.results.map(result => result.label), { out: args.out, server: args.server.command }).map(line => `- ${line}`).join("\n")}\n`);
     const ran = record.results.filter(result => result.label !== "not-installed");

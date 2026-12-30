@@ -25,7 +25,7 @@ npx -y @voyageurworks/mcp-proof run --out proof --server "<the command>"
 - `verified`: the client started the server, the handshake was answered and `tools/list` was answered.
 - `started`: the client started it and the handshake was answered, but `tools/list` was not.
 - `failed`: the server never completed the handshake, or the client could not be driven. The reason is printed.
-- `not-installed`: no working command for that client was found, so nothing ran; this is not a failure. If it was just installed, a new terminal finds it.
+- `not-installed`: no working command for that client was found, so nothing ran; this is not a failure. If it was just installed, a new terminal finds it. In WSL, a client that is only installed on Windows is not used.
 
 `verified` does not mean a tool was called or returns the right thing.
 

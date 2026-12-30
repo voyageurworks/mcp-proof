@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { main } from "./cli.js";
 import { sample } from "./compat.test.js";
@@ -55,7 +56,10 @@ describe("run argument errors (exit 2, one plain message)", () => {
     [["run", "--env", "9bad=1", "--", "x"], /variable name/],
     [["run", "--env", "NOT_SET_ANYWHERE", "--", "x"], /not set/],
     [["run", "--server", "a b", "--", "x"], /once/],
-    [["run", "--wat", "--", "x"], /Unknown option/],
+    [["run", "--wat", "--", "x"], /Unknown option --wat\.\n$/],
+    [["run", "npx", "-y", "pkg"], /Put -- before the server command, for example: npx -y @voyageurworks\/mcp-proof run -- npx -y your-mcp-server\n.*PowerShell.*"--"/],
+    [["run", "--client", "standin", "node", "s.js"], /Put -- before the server command/],
+    [["tools", "--save", "t.json", "node", "s.js"], /Give the server command after --\..*PowerShell.*"--"/],
     [["run", "--client"], /needs a value/],
     [["run", "--server", 'a "b'], /quote/],
   ];
@@ -103,10 +107,27 @@ describe("run, table, badge and validate", () => {
     expect(err).toMatch(/Why it did not verify/);
     expect(err).toMatch(/mcp-proof stand-in client: .*(exited|answering)/);
   });
+  it("shows the notes of a verified result under Warnings, for example a banner on standard output", async () => {
+    const noisy = path.join(temp(), "noisy.mjs");
+    writeFileSync(noisy, `console.log("starting");\nawait import(${JSON.stringify(pathToFileURL(FIXTURE).href)});\n`);
+    const c = capture();
+    expect(await main(["run", "--client", "standin", "--scratch", temp(), "--", process.execPath, noisy], c.io, {})).toBe(0);
+    expect(c.text().err).toMatch(/\nWarnings:\n {2}mcp-proof stand-in client: The server wrote 1 line to stdout/);
+    expect(c.text().err).not.toMatch(/Why it did not verify/);
+    expect(c.text().out.trim().split("\n")).toHaveLength(1);
+  });
   it("prints no reason block for a verified run", async () => {
     const c = capture();
     await main(["run", "--client", "standin", "--scratch", temp(), "--", process.execPath, FIXTURE], c.io, {});
-    expect(c.text().err).not.toMatch(/Why it did not verify/);
+    expect(c.text().err).not.toMatch(/Why it did not verify|Warnings/);
+  });
+
+  it("explains a whole command in one quoted string, with or without a slash in it", async () => {
+    for (const line of ["node server.js", "no-such-program-xyz -y pkg", "no-such-program-xyz -y @scope/pkg"]) {
+      const c = capture();
+      expect(await main(["run", "--client", "standin", "--scratch", temp(), "--timeout", "10", "--", line], c.io, {})).toBe(1);
+      expect(c.text().err, line).toMatch(/read as one program name/);
+    }
   });
 
   it("copies a named variable from the environment passed in", async () => {
@@ -130,6 +151,18 @@ describe("run, table, badge and validate", () => {
     expect(await main(["table", path.join(dir, "missing.json")], capture().io, {})).toBe(2);
     expect(await main(["badge", good], capture().io, {})).toBe(2);
     expect(readFileSync(good, "utf8")).toContain("claude-code");
+  });
+
+  it("says which file it needs when it gets a folder or a file that is not there", async () => {
+    const dir = temp();
+    for (const command of ["table", "badge", "validate"]) {
+      const folder = capture();
+      expect(await main([command, dir], folder.io, {})).toBe(2);
+      expect(folder.text().err).toMatch(/is a folder.*compat\.json file in it, for example proof\/compat\.json/);
+      const missing = capture();
+      expect(await main([command, path.join(dir, "missing.json")], missing.io, {})).toBe(2);
+      expect(missing.text().err).toMatch(/could not read that file.*compat\.json file.*for example proof\/compat\.json/);
+    }
   });
 
   it("lists clients", async () => {
