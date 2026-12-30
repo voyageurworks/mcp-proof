@@ -37,10 +37,12 @@ describe("runAll with the stand-in client", () => {
     expect(record.results[0]!.label).toBe("started");
   });
 
-  it("labels a server that exits at once as failed, with a note", async () => {
+  it("labels a server that exits at once as failed, and gives the same help as for a real client", async () => {
     const record = await runAll({ server, recipes: [standin], serverEnv: { ECHO_SERVER_MODE: "exit-early" }, timeoutMs: 30_000, scratchRoot: scratch(), self: SELF });
     expect(record.results[0]!.label).toBe("failed");
-    expect(record.results[0]!.notes.join(" ")).toMatch(/exited or timed out/);
+    const notes = record.results[0]!.notes.join(" ");
+    expect(notes).toMatch(/exited by itself \(exit code 3\).*Run the command on its own.*--env NAME/);
+    expect(notes).not.toMatch(/exited or timed out/);
   });
 
   it("labels a server that does not exist as failed", async () => {
@@ -54,6 +56,7 @@ describe("runAll with the stand-in client", () => {
     const started = Date.now();
     const record = await runAll({ server: silent, recipes: [standin], serverEnv: {}, timeoutMs: 5_000, scratchRoot: scratch(), self: SELF });
     expect(record.results[0]!.label).toBe("failed");
+    expect(record.results[0]!.notes.join(" ")).toMatch(/still running when the client gave up/);
     expect(Date.now() - started).toBeLessThan(30_000);
   });
 
