@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { platformLaunch, type Launch } from "./launch.js";
+import { isWsl, startsWindowsProgram } from "./wsl.js";
 
 const live = new Set<number>();
 
@@ -16,12 +17,13 @@ export function killAllChildren(): void {
   live.clear();
 }
 
-export interface ProcResult { code: number | null; stdout: string; stderr: string; timedOut: boolean; started: boolean }
+export interface ProcResult { code: number | null; stdout: string; stderr: string; timedOut: boolean; started: boolean; /** Not started, because in WSL this is a Windows program (see wsl.ts). */ windowsOnly?: true }
 
 const CAP = 1_000_000;
 
-/** Run a command to completion with a timeout. On timeout the whole process tree is stopped. Output is capped. */
+/** Run a client's command to completion with a timeout. In WSL a Windows program is never started (see wsl.ts). On timeout the whole process tree is stopped. Output is capped. */
 export function runProcess(launch: Launch, options: { env: Record<string, string>; cwd: string; timeoutMs: number; input?: string }): Promise<ProcResult> {
+  if (isWsl() && startsWindowsProgram(launch.command, options.env, options.cwd)) return Promise.resolve({ code: null, stdout: "", stderr: "", timedOut: false, started: false, windowsOnly: true });
   const real = platformLaunch(launch);
   return new Promise(resolve => {
     let stdout = "";

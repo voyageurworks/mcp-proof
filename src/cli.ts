@@ -150,8 +150,8 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
     const scratch = mkdtempSync(path.join(os.tmpdir(), "mcp-proof-"));
     const probe = createHome(scratch, {}, environment);
     for (const recipe of RECIPES) {
-      const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined }));
-      lines.push(`${recipe.id.padEnd(12)} ${found.installed ? `installed${found.version ? ` ${found.version}` : ""}` : `not installed. ${recipe.installHint}`}`);
+      const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined, hint: undefined as string | undefined }));
+      lines.push(`${recipe.id.padEnd(12)} ${found.installed ? `installed${found.version ? ` ${found.version}` : ""}` : `not installed. ${found.hint ?? recipe.installHint}`}`);
     }
     if (!removeFolder(scratch)) io.err(`${leftBehind(scratch)}\n`);
     io.out(`${lines.join("\n")}\n`);

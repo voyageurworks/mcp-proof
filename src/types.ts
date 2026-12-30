@@ -38,6 +38,7 @@ export interface Recipe {
   installHint: string;
   /** True for a built-in stand-in, which is not a real client product. */
   standin?: boolean;
-  detect(env: Record<string, string>): Promise<{ installed: boolean; version?: string }>;
+  /** `hint` replaces installHint when there is a better reason for "not installed". */
+  detect(env: Record<string, string>): Promise<{ installed: boolean; version?: string; hint?: string }>;
   run(context: RunContext): Promise<RunResult>;
 }

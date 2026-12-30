@@ -1,5 +1,6 @@
 import { runProcess } from "../proc.js";
 import type { Recipe, RunContext, RunResult } from "../types.js";
+import { windowsOnly } from "../wsl.js";
 
 const NAME = "proofsrv";
 
@@ -35,6 +36,7 @@ export const grokBuild: Recipe = {
   installHint: "Install Grok Build with xAI's official instructions (https://x.ai), then run mcp-proof again. Already installed? Open a new terminal: this one can't find a working grok command.",
   async detect(env) {
     const result = await runProcess({ command: "grok", args: ["--version"] }, { env, cwd: process.cwd(), timeoutMs: 30_000 });
+    if (result.windowsOnly) return { installed: false, hint: windowsOnly("grok", "Grok Build") };
     const version = result.started && result.code === 0 ? grokVersion(result.stdout) : undefined;
     return version ? { installed: true, version } : { installed: false };
   },

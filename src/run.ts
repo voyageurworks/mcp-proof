@@ -63,10 +63,10 @@ export async function runAll(options: RunOptions): Promise<CompatRecord> {
     const started = Date.now();
     const startedAt = new Date(started).toISOString();
     const probe = createHome(scratch, {});
-    const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined }));
+    const found = await recipe.detect(probe.env).catch(() => ({ installed: false, version: undefined as string | undefined, hint: undefined as string | undefined }));
     removeFolder(probe.root, 1);
     if (!found.installed) {
-      results.push({ client: recipe.id, clientName: recipe.name, standin: !!recipe.standin, clientVersion: null, label: "not-installed", commands: [], startedAt, durationMs: Date.now() - started, methods: [], realHome: "unknown", notes: [], installHint: recipe.installHint });
+      results.push({ client: recipe.id, clientName: recipe.name, standin: !!recipe.standin, clientVersion: null, label: "not-installed", commands: [], startedAt, durationMs: Date.now() - started, methods: [], realHome: "unknown", notes: [], installHint: found.hint ?? recipe.installHint });
       continue;
     }
     options.onProgress?.(`${recipe.name}${found.version ? ` ${found.version}` : ""}: running`);
