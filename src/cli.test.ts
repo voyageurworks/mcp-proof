@@ -153,6 +153,18 @@ describe("run, table, badge and validate", () => {
     expect(readFileSync(good, "utf8")).toContain("claude-code");
   });
 
+  it("says which file it needs when it gets a folder or a file that is not there", async () => {
+    const dir = temp();
+    for (const command of ["table", "badge", "validate"]) {
+      const folder = capture();
+      expect(await main([command, dir], folder.io, {})).toBe(2);
+      expect(folder.text().err).toMatch(/is a folder.*compat\.json file in it, for example proof\/compat\.json/);
+      const missing = capture();
+      expect(await main([command, path.join(dir, "missing.json")], missing.io, {})).toBe(2);
+      expect(missing.text().err).toMatch(/could not read that file.*compat\.json file.*for example proof\/compat\.json/);
+    }
+  });
+
   it("lists clients", async () => {
     const c = capture();
     expect(await main(["clients"], c.io, {})).toBe(0);

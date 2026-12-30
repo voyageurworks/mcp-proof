@@ -163,7 +163,11 @@ export async function main(argv: string[], io: Io, environment: NodeJS.ProcessEn
     const file = rest.find((arg, index) => !arg.startsWith("--") && index !== (outAt >= 0 ? outAt + 1 : -1));
     if (!file) { io.err(`Usage: mcp-proof ${command} <compat.json>${command === "badge" ? " --out <dir>" : ""}\n`); return 2; }
     let text: string;
-    try { text = readFileSync(file, "utf8"); } catch { io.err("mcp-proof: could not read that file.\n"); return 2; }
+    try { text = readFileSync(file, "utf8"); } catch (error) {
+      const folder = (error as NodeJS.ErrnoException).code === "EISDIR";
+      io.err(`mcp-proof: ${folder ? "that is a folder. Give the compat.json file in it" : "could not read that file. Give the compat.json file that run --out wrote"}, for example proof/compat.json.\n`);
+      return 2;
+    }
     if (command === "validate") {
       let problems: string[];
       try { problems = validate(JSON.parse(text)); } catch { io.err("mcp-proof: the file is not valid JSON.\n"); return 1; }
