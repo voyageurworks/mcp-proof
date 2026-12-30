@@ -9,6 +9,7 @@ import { createHome, leftBehind, removeFolder } from "./home.js";
 import { bareNameHint, platformLaunch, type Launch } from "./launch.js";
 import { killAllChildren, killTree, trackChild } from "./proc.js";
 import { redactArgs } from "./redact.js";
+import { POWERSHELL_DASHES } from "./setup.js";
 import { compareTools, type ToolInfo, type ToolList } from "./toolDiff.js";
 
 const SCHEMA = "mcp-proof-tools/1";
@@ -28,7 +29,7 @@ export interface ToolsArgs { mode: "save" | "compare"; file: string; server: Lau
 
 export function parseTools(argv: string[], environment: NodeJS.ProcessEnv): ToolsArgs {
   const dash = argv.indexOf("--");
-  if (dash < 0 || dash + 1 >= argv.length) throw new Error("Give the server command after --.");
+  if (dash < 0 || dash + 1 >= argv.length) throw new Error(`Give the server command after --. ${POWERSHELL_DASHES}`);
   const args: ToolsArgs = { mode: "save", file: "", server: { command: argv[dash + 1]!, args: argv.slice(dash + 2) }, env: {}, cwd: process.cwd(), timeoutMs: 90_000 };
   const options = argv.slice(0, dash);
   for (let i = 0; i < options.length; i += 2) {

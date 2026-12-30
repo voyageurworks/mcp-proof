@@ -11,6 +11,9 @@ import { ownPackage, ownPackageNote } from "./ownPackage.js";
  */
 export const PACKAGE = "@voyageurworks/mcp-proof";
 
+/** The .ps1 file npm makes for an installed copy loses a bare `--`, so a correct command arrives here without it. */
+export const POWERSHELL_DASHES = "If you did write it: PowerShell drops a bare -- when it starts an installed mcp-proof, so write it in quotes: '--'.";
+
 /** A block to paste into an AI assistant that can run commands. docs/setup-prompt.md carries the same text. */
 export const SETUP_PROMPT = `Please prove that my MCP server starts in real clients, using mcp-proof. It starts each client in a throwaway home, never installs a client and never touches my real client settings.
 1. Run: npx -y ${PACKAGE} setup --help

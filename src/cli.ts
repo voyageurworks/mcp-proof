@@ -8,7 +8,7 @@ import { LineBreakError, parseLaunch, platformLaunch, type Launch } from "./laun
 import { redactArgs } from "./redact.js";
 import { RECIPES, recipeById } from "./recipes/index.js";
 import { runAll, VERSION } from "./run.js";
-import { nextHints, setupCommand, terminalAsk } from "./setup.js";
+import { nextHints, PACKAGE, POWERSHELL_DASHES, setupCommand, terminalAsk } from "./setup.js";
 import { renderNotes, renderSummary, renderTable } from "./table.js";
 import { TOOLS_USAGE, toolsCommand } from "./tools.js";
 import { wrap } from "./wrap.js";
@@ -77,7 +77,7 @@ function parseRun(argv: string[], io: Io, environment: NodeJS.ProcessEnv): RunAr
       } else if (flag === "--json") args.json = true;
       else if (flag === "--keep") args.keep = true;
       else if (flag === "--show-stderr") args.showStderr = true;
-      else throw new Error(`Unknown option ${redactArgs([flag])[0]}.`);
+      else throw new Error(`Unknown option ${redactArgs([flag])[0]}.${dash < 0 && !flag.startsWith("-") ? ` Put -- before the server command, for example: npx -y ${PACKAGE} run -- npx -y your-mcp-server\n${POWERSHELL_DASHES}` : ""}`);
     } catch (error) {
       io.err(`mcp-proof: ${(error as Error).message}\n`);
       return null;

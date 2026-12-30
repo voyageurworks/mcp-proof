@@ -55,7 +55,10 @@ describe("run argument errors (exit 2, one plain message)", () => {
     [["run", "--env", "9bad=1", "--", "x"], /variable name/],
     [["run", "--env", "NOT_SET_ANYWHERE", "--", "x"], /not set/],
     [["run", "--server", "a b", "--", "x"], /once/],
-    [["run", "--wat", "--", "x"], /Unknown option/],
+    [["run", "--wat", "--", "x"], /Unknown option --wat\.\n$/],
+    [["run", "npx", "-y", "pkg"], /Put -- before the server command, for example: npx -y @voyageurworks\/mcp-proof run -- npx -y your-mcp-server\n.*PowerShell.*'--'/],
+    [["run", "--client", "standin", "node", "s.js"], /Put -- before the server command/],
+    [["tools", "--save", "t.json", "node", "s.js"], /Give the server command after --\..*PowerShell.*'--'/],
     [["run", "--client"], /needs a value/],
     [["run", "--server", 'a "b'], /quote/],
   ];
