@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-30)
 
 Fixes for what a first-time user ran into. Labels, `compat.json` (schema 1) and exit codes are unchanged.
 
-- **WSL: a client that is only installed on Windows is no longer started.** WSL puts the Windows programs on its `PATH`, so `claude` there can be the Windows one. A Windows program does not receive the variables that point it at the throwaway home, so it would have used your real settings. Such a client is now `not-installed`, and the message says to install it inside WSL. mcp-proof looks at the program itself (which drive it is on, also with a custom mount root, and what a shell shim starts), starts exactly the file it looked at, and a Linux client that npm or pnpm (also 11 and 12) installed in WSL still runs.
+- **WSL: a client that is only installed on Windows is no longer started.** WSL puts the Windows programs on its `PATH`, so `claude` there can be the Windows one. A Windows program does not receive the variables that point it at the throwaway home, so it would have used your real settings. Such a client is now `not-installed`, and the message says to install it inside WSL. mcp-proof looks at the program itself (which drive it is on, also with a custom mount root, and what a shell shim starts), starts exactly the file it looked at, and a Linux client that npm or pnpm (also 11 and 12) installed in WSL still runs. One limit: in a script of 64 KB or more that is not a shell script it does not look for Windows paths, so your own large launcher that starts a Windows program by its full path is not recognised.
   - **In WSL the clients get a `PATH` without the folders on Windows drives**, and so does a server that a client starts. If your server's program is only in such a folder, Claude Code and Grok Build no longer find it by its name; give the whole path (`run -- /mnt/c/tools/my-server`). The stand-in client still uses your full `PATH`.
   - **If you ran 0.2.0 or older in WSL and have Claude Code or Grok Build on Windows**, look in your Windows home folder for a server named `proofsrv` and remove it: in `.claude.json`, in `.grok/config.toml`, and in the copies of `.claude.json` that Claude Code keeps in `.claude/backups`. It can hold the values you gave with `--env`, so if you find it, replace every key or token you passed that way. We never reproduced this with a real client, so we can't say that it did happen; we only saw that a Windows program does not get the variables.
 - **A missing `--` is explained.** `mcp-proof run npx -y pkg` said only "Unknown option npx". It now says to put `--` before the server command, and that PowerShell can need it in quotes (`"--"`): with the `npx` of npm 10 and with an installed copy it drops a bare one.
@@ -13,6 +13,7 @@ Fixes for what a first-time user ran into. Labels, `compat.json` (schema 1) and 
 - **A whole server command in one pair of quotes is explained** (`run -- "npx -y pkg"`). The reason said to check the spelling; it now says to remove the quotes or to use `--server`.
 - **`mcp-proof tools`** suggests a command that also works when mcp-proof is not installed (`npx -y @voyageurworks/mcp-proof run ...`), and mentions `--env NAME`.
 - **`mcp-proof setup` prints a run command you can paste into PowerShell 5.1, cmd and bash.** A server path with a space gave "Unclosed quote" in PowerShell. The `--` in it is quoted, because PowerShell drops a bare one with npm 10. When a command holds a character that no quoting carries through all three, such as a curly quote or a line break, it says so.
+- The README starts with a short recording of a server that works and one that does not.
 - `table`, `badge` and `validate` say which file they need when they get a folder or a missing file.
 
 ## 0.2.0 (2026-12-29)

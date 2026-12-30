@@ -20,6 +20,8 @@ You need Node 22 or newer. In PowerShell, write the first `--` in quotes (`"--"`
 
 ## What it looks like
 
+<img src=".github/brand/demo.gif" width="100%" alt="A terminal: mcp-proof checks a server that works and prints verified, then one that stops at once and prints failed, with the server's own last line, Missing DEMO_API_KEY.">
+
 A real run on Windows 11 against the published `@voyageurworks/handoff-desk` server, version 1.2.6 (mcp-proof 0.2.0, 2026-12-29):
 
 ```text
