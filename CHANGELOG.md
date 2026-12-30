@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Fixes for what a first-time user ran into. Labels, `compat.json` (schema 1) and exit codes are unchanged.
+
+- **WSL: a client that is only installed on Windows is no longer started.** WSL puts the Windows programs on its `PATH`, so `claude` there can be the Windows one. A Windows program does not receive the variables that point it at the throwaway home, so it would have used your real settings. Such a client is now `not-installed`, and the message says to install it inside WSL. mcp-proof looks at the program itself (which drive it is on, also with a custom mount root, and what a shell shim starts), and a Linux client that npm or pnpm installed in WSL still runs. We did not run the unsafe case. **If you ran 0.2.0 or older in WSL without a Linux client**, look for a server named `proofsrv` in the `.claude.json` in your Windows home folder and remove it; it can hold the values you gave with `--env`.
+- **A missing `--` is explained.** `mcp-proof run npx -y pkg` said only "Unknown option npx". It now says to put `--` before the server command, and that PowerShell needs it in quotes (`'--'`) when it starts an installed copy.
+- **Notes on a verified result are shown in the terminal**, under "Warnings:". A server that prints a banner to standard output passed without a word there; the note was only in `--json` and `table.md`.
+- **The stand-in client gives the same reasons for a failure as a real client**: the exit code, the spelling, `--env NAME`, and to run the command on its own.
+- **A whole server command in one pair of quotes is explained** (`run -- "npx -y pkg"`). The reason said to check the spelling; it now says to remove the quotes or to use `--server`.
+- **`mcp-proof tools`** suggests a command that also works when mcp-proof is not installed (`npx -y @voyageurworks/mcp-proof run ...`), and mentions `--env NAME`.
+- **`mcp-proof setup` prints a run command you can paste into PowerShell 5.1, cmd and bash.** A server path with a space gave "Unclosed quote" in PowerShell. When a command holds a character that no quoting carries through all three, it says so.
+- `table`, `badge` and `validate` say which file they need when they get a folder or a missing file.
+
 ## 0.2.0 (2026-12-29)
 
 **Read this before you update: a script that passed with 0.1.7 can fail with 0.2.0.** `mcp-proof run` without `--client` now also tests Grok Build when it is installed, and the exit code is 1 when any client that ran does not verify. So a server that works in Claude Code and not in Grok Build passed before and fails now. To test only what 0.1.7 tested, name the clients: `--client claude-code --client standin` (a client you name must be installed, or the exit code is also 1). The GitHub Action has `clients: claude-code standin` for this. The Action runs the newest 0.x by default; set its `version` input to `0.1.7` to stay on the old one. Labels and `compat.json` (schema 1) are unchanged.

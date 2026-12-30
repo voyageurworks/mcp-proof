@@ -47,7 +47,7 @@ mcp-proof stand-in client  verified built-in
 | `verified` | The client started the server. The log shows the handshake answered (`initialize` with `notifications/initialized` sent, or the newer `server/discover`) and `tools/list` answered. |
 | `started` | The client started the server and the handshake was answered, but `tools/list` was not. |
 | `failed` | The client ran, but the server never completed the handshake (`initialize` or `server/discover`), or the client could not be driven. |
-| `not-installed` | No working command for the client was found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. |
+| `not-installed` | No working command for the client was found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. In WSL a client that is only installed on Windows counts as not installed. |
 
 `read` and `documented` exist in the file format for claims that did not start a server; mcp-proof itself never produces them.
 
@@ -127,7 +127,7 @@ Description changed: read_file, read_text_file, read_media_file, edit_file, list
 }
 ```
 
-A CI script can rely on `schema` (a whole number, currently `1`), `results[].client`, `results[].label` (`verified`, `started`, `failed` or `not-installed`), `results[].standin` and `results[].notes` (plain-language reasons when a result is not verified). `commands`, `startedAt`, `durationMs` and the other fields are also in the file; see [how it works](docs/how-it-works.md) for the whole schema. The process exit code is the simplest gate: `0` only when every client that ran verified.
+A CI script can rely on `schema` (a whole number, currently `1`), `results[].client`, `results[].label` (`verified`, `started`, `failed` or `not-installed`), `results[].standin` and `results[].notes` (plain-language reasons when a result is not verified, and warnings when it is). `commands`, `startedAt`, `durationMs` and the other fields are also in the file; see [how it works](docs/how-it-works.md) for the whole schema. The process exit code is the simplest gate: `0` only when every client that ran verified.
 
 ### In GitHub Actions
 
