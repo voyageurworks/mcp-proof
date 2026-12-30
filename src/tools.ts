@@ -9,7 +9,7 @@ import { createHome, leftBehind, removeFolder } from "./home.js";
 import { bareNameHint, platformLaunch, type Launch } from "./launch.js";
 import { killAllChildren, killTree, trackChild } from "./proc.js";
 import { redactArgs } from "./redact.js";
-import { POWERSHELL_DASHES } from "./setup.js";
+import { PACKAGE, POWERSHELL_DASHES } from "./setup.js";
 import { compareTools, type ToolInfo, type ToolList } from "./toolDiff.js";
 
 const SCHEMA = "mcp-proof-tools/1";
@@ -85,8 +85,8 @@ export async function readTools(server: Launch, options: { env: Record<string, s
       let page = 0;
       const ask = (method: string, params: object) => { expected = randomInt(1, 2 ** 31); send({ id: expected, method, params }); };
       timer = setTimeout(() => reject(new Error("the server did not answer in time (see --timeout)")), options.timeoutMs);
-      child.once("error", () => reject(new Error("the server command could not be started")));
-      child.once("close", () => reject(new Error("the server stopped before it gave its tool list. To see its own last error lines: mcp-proof run --client standin --show-stderr -- <the same command>")));
+      child.once("error", () => reject(new Error(`the server command could not be started. To see why: npx -y ${PACKAGE} run --client standin -- <the same command>`)));
+      child.once("close", () => reject(new Error(`the server stopped before it gave its tool list. To see its own last error lines: npx -y ${PACKAGE} run --client standin --show-stderr -- <the same command>. If it needs an API key or a setting, pass it with --env NAME`)));
       readline.createInterface({ input: child.stdout }).on("line", line => {
         let message: { id?: unknown; method?: unknown; result?: Record<string, unknown> };
         try { message = JSON.parse(line) as typeof message; } catch { return; }
