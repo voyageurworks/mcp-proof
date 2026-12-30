@@ -32,8 +32,8 @@ describe("windowsMounts", () => {
   });
 });
 
-// These need files that a POSIX system can start.
-describe.skipIf(process.platform === "win32")("clientInWsl", () => {
+// Only on Linux, where the check runs: it looks at the system's own programs, and those of macOS are not Linux programs.
+describe.runIf(process.platform === "linux")("clientInWsl", () => {
   const program = (file: string, text: string) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, text, "latin1"); chmodSync(file, 0o755); return file; };
   const check = (folders: string | string[], mounts = LINUX, command = "claude") => clientInWsl(command, { PATH: [folders].flat().join(":") }, "/", mounts) === "windows";
 
