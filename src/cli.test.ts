@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { main } from "./cli.js";
 import { sample } from "./compat.test.js";
@@ -106,10 +107,19 @@ describe("run, table, badge and validate", () => {
     expect(err).toMatch(/Why it did not verify/);
     expect(err).toMatch(/mcp-proof stand-in client: .*(exited|answering)/);
   });
+  it("shows the notes of a verified result under Warnings, for example a banner on standard output", async () => {
+    const noisy = path.join(temp(), "noisy.mjs");
+    writeFileSync(noisy, `console.log("starting");\nawait import(${JSON.stringify(pathToFileURL(FIXTURE).href)});\n`);
+    const c = capture();
+    expect(await main(["run", "--client", "standin", "--scratch", temp(), "--", process.execPath, noisy], c.io, {})).toBe(0);
+    expect(c.text().err).toMatch(/\nWarnings:\n {2}mcp-proof stand-in client: The server wrote 1 line to stdout/);
+    expect(c.text().err).not.toMatch(/Why it did not verify/);
+    expect(c.text().out.trim().split("\n")).toHaveLength(1);
+  });
   it("prints no reason block for a verified run", async () => {
     const c = capture();
     await main(["run", "--client", "standin", "--scratch", temp(), "--", process.execPath, FIXTURE], c.io, {});
-    expect(c.text().err).not.toMatch(/Why it did not verify/);
+    expect(c.text().err).not.toMatch(/Why it did not verify|Warnings/);
   });
 
   it("copies a named variable from the environment passed in", async () => {
