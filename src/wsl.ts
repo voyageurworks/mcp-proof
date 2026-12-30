@@ -1,4 +1,4 @@
-import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
+import { accessSync, closeSync, constants, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -18,37 +18,74 @@ export function windowsMounts(table: string): string[] {
   return table.split("\n").map(line => line.split(" ")).filter(([device = "", folder, type = ""]) => folder && (/^(9p|drvfs|virtiofs)$/.test(type) || /^[A-Za-z]:/.test(device))).map(([, folder]) => plain(folder!));
 }
 
-/** True when `command`, looked up as the system would, is a Windows program or a script that may start one. */
-export function startsWindowsProgram(command: string, env: Record<string, string>, cwd: string, mountTable: string | null = read("/proc/mounts")): boolean {
-  if (mountTable === null) return true;
+/** The first `size` characters of a file, or null. A client can be a program of hundreds of megabytes, and its start says what it is. */
+function start(file: string, size: number): string | null {
+  let handle: number | undefined;
+  try {
+    handle = openSync(file, "r");
+    const bytes = Buffer.alloc(size);
+    return bytes.toString("latin1", 0, readSync(handle, bytes, 0, size, 0));
+  } catch { return null; } finally { if (handle !== undefined) closeSync(handle); }
+}
+
+/** A script in another language than shell is read up to this size. A bigger one is a whole program, and says nothing by naming a drive. */
+const SMALL = 65_536;
+
+/** The program to start for a client and its environment, "windows" when that is or may be a Windows program, or undefined when there is none. */
+export type WslClient = { command: string; env: Record<string, string> } | "windows" | undefined;
+
+/**
+ * Looks up a client in WSL. The caller must start exactly this path: given a name, the system goes on to the next match on PATH when it
+ * can't start the first. The environment has no Windows folders on its PATH, so the client can't find a Windows program by name either.
+ */
+export function clientInWsl(command: string, env: Record<string, string>, cwd: string, mountTable: string | null = read("/proc/mounts")): WslClient {
+  if (mountTable === null) return "windows";
   const mounts = windowsMounts(mountTable).map(folder => `${folder.replace(/\/+$/, "")}/`);
-  const seen = new Set<string>();
+  const onWindows = (file: string): boolean => mounts.some(folder => `${file}/`.startsWith(folder));
+  const real = (file: string): string | null => { try { return realpathSync(file); } catch { return null; } };
   const runnable = (file: string): boolean => { try { accessSync(file, constants.X_OK); return statSync(file).isFile(); } catch { return false; } };
-  const find = (name: string): string | undefined => (name.includes("/") ? [""] : (env.PATH ?? "/bin:/usr/bin").split(":")).map(folder => path.resolve(cwd, folder, name)).find(runnable);
+  const folders = (env.PATH ?? "/bin:/usr/bin").split(":");
+  const linuxFolders = folders.filter(folder => { const full = path.resolve(cwd, folder); return !onWindows(full) && !onWindows(real(full) ?? full); });
+  const find = (name: string, where: string[]): string | undefined => (name.includes("/") ? [""] : where).map(folder => path.resolve(cwd, folder, name)).find(runnable);
+  const seen = new Set<string>();
 
   const isWindows = (file: string): boolean => {
-    let real: string;
-    try { real = realpathSync(file); } catch { return true; }
-    if (seen.has(real)) return false;
-    seen.add(real);
-    if (mounts.some(folder => `${file}/`.startsWith(folder) || real.startsWith(folder))) return true;
-    const text = read(real);
-    if (text === null || text.startsWith("MZ")) return true;
+    const target = real(file);
+    if (target === null) return true;
+    if (seen.has(target)) return false;
+    seen.add(target);
+    if (onWindows(file) || onWindows(target)) return true;
+    const head = start(target, SMALL);
+    if (head === null || head.startsWith("MZ")) return true;
     // What is in the file counts, not its name: npm installs Claude Code on Linux as bin/claude.exe, a Linux program.
-    if (text.startsWith("\u007fELF")) return false;
-    const first = /^#!.*/.exec(text)?.[0];
-    const shell = first === undefined || /\b(ba|da|z|k|a)?sh\b/.test(first);
-    // Another script can be a whole program that only mentions Windows (a drive path in a big one says nothing).
-    if (!shell) return text.length < 65_536 && mounts.some(folder => text.includes(folder));
+    if (head.startsWith("\u007fELF")) return false;
+    const leadsToWindows = (name: string): boolean => { const found = find(name, linuxFolders); return found !== undefined && isWindows(found); };
+    const first = /^#!.*/.exec(head)?.[0];
+    if (first !== undefined && !/\b(ba|da|z|k|a)?sh\b/.test(first)) {
+      if (mounts.some(folder => first.includes(folder)) || first.slice(2).trim().split(/\s+/).some(leadsToWindows)) return true;
+      return head.length < SMALL && (mounts.some(folder => head.includes(folder)) || [...new Set(head.match(/[\w.-]+\.exe\b/gi))].some(leadsToWindows));
+    }
+    const text = head.length < SMALL ? head : read(target);
+    if (text === null) return true;
     const lines = text.split("\n").filter((line, index) => index === 0 || !/^\s*#/.test(line)).join("\n");
     if (mounts.some(folder => lines.includes(folder))) return true;
-    return [...new Set(lines.split(/[\s"'`;|&()<>=]+/).filter(Boolean))].some(word => {
-      const target = [path.dirname(file), path.dirname(real)].map(folder => find(word.replace(/\$(basedir|\{basedir\})/g, folder))).find(Boolean);
-      return target ? isWindows(target) : /\.exe$/i.test(word);
+    // Each word with its quotes taken out ("$basedir"/'../x' is one path), and what stands between the quotes.
+    const whole = lines.split(/[\s`;|&()<>=]+/).map(word => word.replace(/["']/g, ""));
+    const words = new Set([...whole, ...lines.split(/[\s"'`;|&()<>=]+/)].filter(Boolean));
+    // The shims of npm and pnpm put their own folder in $basedir. In a script that does not, $basedir can be any folder.
+    const ownFolder = /\bbasedir=/.test(lines) && lines.includes("$0");
+    return [...words].some(word => {
+      const names = [path.dirname(file), path.dirname(target)].map(folder => word.replace(/\$(basedir(?:_abs)?\b|\{basedir(?:_abs)?\})/g, () => folder));
+      if (names.some(leadsToWindows)) return true;
+      // The path of an .exe that isn't there. Only one in the script's own folder surely starts nothing. A name alone was looked up already.
+      if (!/[^/]\.exe$/i.test(word) || !word.includes("/") || !whole.includes(word) || names.some(name => find(name, linuxFolders))) return false;
+      return !ownFolder || names[0] === word || names[0]!.includes("$");
     });
   };
-  const program = find(command);
-  return program !== undefined && isWindows(program);
+  const program = find(command, folders);
+  if (program === undefined) return undefined;
+  // An empty PATH would mean the current folder.
+  return isWindows(program) ? "windows" : { command: program, env: { ...env, PATH: linuxFolders.join(":") || "/usr/bin:/bin" } };
 }
 
 /** Said instead of the usual install hint. */

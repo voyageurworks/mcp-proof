@@ -1,6 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { platformLaunch, type Launch } from "./launch.js";
-import { isWsl, startsWindowsProgram } from "./wsl.js";
+import { clientInWsl, isWsl } from "./wsl.js";
 
 const live = new Set<number>();
 
@@ -21,9 +21,15 @@ export interface ProcResult { code: number | null; stdout: string; stderr: strin
 
 const CAP = 1_000_000;
 
-/** Run a client's command to completion with a timeout. In WSL a Windows program is never started (see wsl.ts). On timeout the whole process tree is stopped. Output is capped. */
+/** Run a client's command to completion with a timeout. In WSL a Windows program is never started, and the client gets a PATH without Windows folders (see wsl.ts). On timeout the whole process tree is stopped. Output is capped. */
 export function runProcess(launch: Launch, options: { env: Record<string, string>; cwd: string; timeoutMs: number; input?: string }): Promise<ProcResult> {
-  if (isWsl() && startsWindowsProgram(launch.command, options.env, options.cwd)) return Promise.resolve({ code: null, stdout: "", stderr: "", timedOut: false, started: false, windowsOnly: true });
+  let env = options.env;
+  if (isWsl()) {
+    const client = clientInWsl(launch.command, env, options.cwd);
+    if (client === undefined || client === "windows") return Promise.resolve({ code: null, stdout: "", stderr: "", timedOut: false, started: false, ...(client ? { windowsOnly: true } : {}) });
+    launch = { ...launch, command: client.command };
+    env = client.env;
+  }
   const real = platformLaunch(launch);
   return new Promise(resolve => {
     let stdout = "";
@@ -31,7 +37,7 @@ export function runProcess(launch: Launch, options: { env: Record<string, string
     let timedOut = false;
     let settled = false;
     const finish = (result: ProcResult) => { if (!settled) { settled = true; clearTimeout(timer); resolve(result); } };
-    const child = spawn(real.command, real.args, { cwd: options.cwd, env: options.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true, windowsVerbatimArguments: real.verbatim === true, detached: process.platform !== "win32" });
+    const child = spawn(real.command, real.args, { cwd: options.cwd, env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true, windowsVerbatimArguments: real.verbatim === true, detached: process.platform !== "win32" });
     trackChild(child);
     const timer = setTimeout(() => { timedOut = true; killTree(child.pid); }, options.timeoutMs);
     child.stdout.on("data", chunk => { if (stdout.length < CAP) stdout += chunk.toString("utf8"); });
