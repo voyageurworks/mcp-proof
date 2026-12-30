@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
+import { splitCommand } from "./launch.js";
 import { ownPackage, ownPackageNote } from "./ownPackage.js";
 
 /**
@@ -47,17 +48,25 @@ export function defaultServer(cwd: string): string | undefined {
   }
 }
 
-const quote = (value: string) => (/[\s"']/.test(value) ? `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"` : value);
+/**
+ * One word for a command line that is pasted into Windows PowerShell 5.1, cmd.exe or a POSIX shell: only double quotes mean the same in
+ * all three, and a backslash inside them stays as it is. A single dash with a dot or colon in the word is cut in two by PowerShell.
+ */
+const quote = (word: string) => (/^(?!-(?!-).*[.:])[\w./-][\w.:/=@+-]*$|^@[\w.-]+\/[\w.@/-]+$/.test(word) ? word : `"${word.replace(/"/g, '\\"').replace(/\\$/, "\\\\")}"`);
+/** True for a word that no quoting carries through all three unchanged. */
+const differs = (word: string) => /["$`!]|%.*%|\\\\|\\$|^$/.test(word);
 
 /** Every step as text. Pure, so it can be tested for each choice. */
 export function setupSteps(choice: SetupChoice): string {
   const indent = (text: string) => text.split("\n").map((line) => `     ${line}`).join("\n");
-  const run = `npx -y ${PACKAGE} run --out ${quote(choice.out)} --server ${JSON.stringify(choice.server)}${choice.ownPackage ? " --cwd .." : ""}`;
+  const words = splitCommand(choice.server);
+  const run = `npx -y ${PACKAGE} run --out ${quote(choice.out)}${choice.ownPackage ? " --cwd .." : ""} -- ${words.map(quote).join(" ")}`;
+  const check = [choice.out, ...words].some(differs) ? "\n   Check this line before you paste it: it holds a character that PowerShell, cmd and bash read in different ways." : "";
   const ownNote = choice.ownPackage ? ownPackageNote(choice.ownPackage).split(" Run again")[0]! : "";
   const steps: string[] = [];
   if (needsWarmUp(choice.server)) steps.push(`Warm up your server once, so its first download is already done (a cold download can take longer than a client waits, and the client then shows "failed"):\n${indent(`${choice.server} --help`)}\n   (any quick run of the server will do; stop it with Ctrl+C if it waits for input)`);
   steps.push(`See which clients are installed here (mcp-proof never installs one, and never reads your real client settings):\n${indent(`npx -y ${PACKAGE} clients`)}`);
-  steps.push(`Prove it. Each installed client starts in a throwaway home and is made to run your server:\n${indent(run)}\n   Exit code 0 = every client that ran was verified; 1 = one did not verify; 2 = a usage problem.${choice.ownPackage ? `
+  steps.push(`Prove it. Each installed client starts in a throwaway home and is made to run your server:\n${indent(run)}${check}\n   Exit code 0 = every client that ran was verified; 1 = one did not verify; 2 = a usage problem.${choice.ownPackage ? `
    --cwd .. starts your server from the parent folder. ${ownNote}` : ""}`);
   steps.push("Read the labels: verified = the client started your server and the log shows the handshake (initialize and initialized, or the newer server/discover) and tools/list; started = it started but tools/list did not follow; failed = it never completed the handshake; not-installed = nothing was run. Anything but verified comes with a note saying why.");
   steps.push(`Paste the evidence into your README: ${choice.out}/table.md is a ready table, ${choice.out}/badges/ holds badges and ${choice.out}/compat.json is the machine-readable record. Keep the date with it: a result only says what was true that day.`);
@@ -88,7 +97,9 @@ export async function setupCommand(args: string[], io: SetupIo): Promise<0 | 2> 
   server ??= suggested;
   out ??= "proof";
   if (!server) return io.err('mcp-proof: say which server to prove: mcp-proof setup --server "npx -y my-mcp-server" (or run it in a folder with a package.json).\n'), 2;
-  const [command = "", ...rest] = server.trim().split(" ").filter(Boolean);
+  let words: string[];
+  try { words = splitCommand(server); } catch (error) { return io.err(`mcp-proof: ${(error as Error).message}\n`), 2; }
+  const [command = "", ...rest] = words;
   const own = ownPackage(command, rest, io.cwd);
   io.out(`${setupSteps({ server, out, ci: args.includes("--ci"), ...(own ? { ownPackage: own } : {}) })}\n`);
   return 0;
