@@ -14,7 +14,7 @@
 npx -y @voyageurworks/mcp-proof run -- npx -y your-mcp-server
 ```
 
-You need Node 22 or newer. mcp-proof starts each client it finds in a fresh throwaway home folder, tells the client to run your server, watches the conversation, and records what actually happened. It never installs a client and never touches your real client settings.
+You need Node 22 or newer. In PowerShell, write the first `--` in quotes (`"--"`): with npm 10, and with an installed mcp-proof, PowerShell drops a bare one. cmd and bash take the quoted form too. mcp-proof starts each client it finds in a fresh throwaway home folder, tells the client to run your server, watches the conversation, and records what actually happened. It never installs a client and never touches your real client settings.
 
 **Your server shows `Failed to connect`, `CONNECTION_CLOSED` or `connection timed out after 30000ms`?** Run the command above: the result says whether the server never started, exited early, or ran without answering. Add `--show-stderr` before the `--` to also see the server's own last error lines, which clients hide. The common causes, each with a check, are in [why your MCP server does not start in a client](docs/why-your-mcp-server-wont-start.md).
 
@@ -47,7 +47,7 @@ mcp-proof stand-in client  verified built-in
 | `verified` | The client started the server. The log shows the handshake answered (`initialize` with `notifications/initialized` sent, or the newer `server/discover`) and `tools/list` answered. |
 | `started` | The client started the server and the handshake was answered, but `tools/list` was not. |
 | `failed` | The client ran, but the server never completed the handshake (`initialize` or `server/discover`), or the client could not be driven. |
-| `not-installed` | No working command for the client was found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. In WSL a client that is only installed on Windows counts as not installed. |
+| `not-installed` | No working command for the client was found, so nothing was run. mcp-proof prints where to install it by hand; if you just did, open a new terminal. In WSL a client that is only installed on Windows counts as not installed, and the clients get a `PATH` without Windows folders. |
 
 `read` and `documented` exist in the file format for claims that did not start a server; mcp-proof itself never produces them.
 
