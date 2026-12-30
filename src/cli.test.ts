@@ -122,6 +122,14 @@ describe("run, table, badge and validate", () => {
     expect(c.text().err).not.toMatch(/Why it did not verify|Warnings/);
   });
 
+  it("explains a whole command in one quoted string, with or without a slash in it", async () => {
+    for (const line of ["node server.js", "no-such-program-xyz -y pkg", "no-such-program-xyz -y @scope/pkg"]) {
+      const c = capture();
+      expect(await main(["run", "--client", "standin", "--scratch", temp(), "--timeout", "10", "--", line], c.io, {})).toBe(1);
+      expect(c.text().err, line).toMatch(/read as one program name/);
+    }
+  });
+
   it("copies a named variable from the environment passed in", async () => {
     const c = capture();
     const code = await main(["run", "--client", "standin", "--scratch", temp(), "--json", "--env", "ECHO_SERVER_MODE", "--", process.execPath, FIXTURE], c.io, { ECHO_SERVER_MODE: "no-tools" });
