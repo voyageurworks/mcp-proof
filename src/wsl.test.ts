@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,7 +9,8 @@ import { runAll } from "./run.js";
 import { isWsl, startsWindowsProgram, windowsMounts } from "./wsl.js";
 
 const LINUX = "/dev/sdd / ext4 rw,relatime 0 0\nproc /proc proc rw 0 0\n";
-const temp = () => mkdtempSync(path.join(process.env.MCP_PROOF_TEST_TMP ?? os.tmpdir(), "mcp-proof-wsl-"));
+// The real path: on macOS the temp folder is itself behind a link, and a mount table never holds links.
+const temp = () => realpathSync(mkdtempSync(path.join(process.env.MCP_PROOF_TEST_TMP ?? os.tmpdir(), "mcp-proof-wsl-")));
 
 describe("isWsl", () => {
   it("knows WSL by its variable or by the kernel's name, and only on Linux", () => {

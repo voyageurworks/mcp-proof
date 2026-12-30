@@ -121,6 +121,12 @@ describe("the printed run command, pasted into a real shell", () => {
     for (const word of ["$HOME", "a`b", "wow!", "%PATH%", "C:\\dir\\", "\\\\host\\x"]) expect(setupSteps({ server: `node '${word}'`, out: "proof", ci: false }), word).toMatch(/Check this line before you paste it/);
     expect(setupSteps({ server: "node s.js", out: "proof", ci: false })).not.toMatch(/Check this line/);
   });
+  it("keeps a backslash before a quote, and more than one at the end, inside the word", () => {
+    const printed = (word: string) => setupSteps({ server: `node '${word}'`, out: "proof", ci: false }).split("\n").find(row => row.includes(" run --out "))!.trim();
+    expect(printed('a\\"b')).toMatch(/ "a\\\\\\"b"$/);
+    expect(printed("dir\\\\")).toMatch(/ "dir\\\\\\\\"$/);
+  });
+
   it("refuses a command with an open quote", async () => {
     const c = capture();
     expect(await setupCommand(["--server", 'node "my server.js'], { ...c.io, cwd: "/x" })).toBe(2);

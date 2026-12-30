@@ -52,7 +52,7 @@ export function defaultServer(cwd: string): string | undefined {
  * One word for a command line that is pasted into Windows PowerShell 5.1, cmd.exe or a POSIX shell: only double quotes mean the same in
  * all three, and a backslash inside them stays as it is. A single dash with a dot or colon in the word is cut in two by PowerShell.
  */
-const quote = (word: string) => (/^(?!-(?!-).*[.:])[\w./-][\w.:/=@+-]*$|^@[\w.-]+\/[\w.@/-]+$/.test(word) ? word : `"${word.replace(/"/g, '\\"').replace(/\\$/, "\\\\")}"`);
+const quote = (word: string) => (/^(?!-(?!-).*[.:])[\w./-][\w.:/=@+-]*$|^@[\w.-]+\/[\w.@/-]+$/.test(word) ? word : `"${word.replace(/(\\*)("|$)/g, (_, slashes: string, end: string) => slashes + slashes + (end && '\\"'))}"`);
 /** True for a word that no quoting carries through all three unchanged. */
 const differs = (word: string) => /["$`!]|%.*%|\\\\|\\$|^$/.test(word);
 
